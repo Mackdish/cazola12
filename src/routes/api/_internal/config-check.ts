@@ -4,20 +4,24 @@
  * Lightweight health/config probe. Returns booleans for required server-side
  * environment variables (never echoes actual secret values).
  *
- * In production, protect this endpoint via Cloudflare Access, a service token,
- * or restrict it to internal IPs. It is intentionally unauthenticated here so
- * you can hit it from `wrangler dev` without extra setup.
+ * Requires `Authorization: Bearer $CONFIG_CHECK_SECRET`. Fails closed: if the
+ * secret is not configured the endpoint returns 404, so it never discloses
+ * which secrets are missing to anonymous callers.
  */
 
 import { createFileRoute } from "@tanstack/react-router";
 
 import { tokenSecretStatus } from "@/lib/ad-token.server";
+import { hasValidBearer } from "@/lib/bearer-auth.server";
 import { readEnv } from "@/lib/runtime-env.server";
 
 export const Route = createFileRoute("/api/_internal/config-check")({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
+        if (!hasValidBearer(request, readEnv("CONFIG_CHECK_SECRET"))) {
+          return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+        }
         // AD_TOKEN_SECRET must be present AND at least 32 chars, otherwise ad
         // serving fails after the winning ad is picked. Report that exact state.
         const adTokenStatus = tokenSecretStatus();

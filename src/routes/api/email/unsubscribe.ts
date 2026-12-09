@@ -20,7 +20,7 @@ async function unsubscribe(token: string): Promise<void> {
   const right = Buffer.from(expected);
   if (left.length !== right.length || !timingSafeEqual(left, right)) throw new Error("Invalid unsubscribe token.");
   const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-  if (!decoded.userId || !decoded.email || Number(decoded.exp) < Date.now()) throw new Error("This unsubscribe link has expired.");
+  if (!decoded.userId || !decoded.email || typeof decoded.exp !== "number" || !Number.isFinite(decoded.exp) || decoded.exp < Date.now()) throw new Error("This unsubscribe link has expired.");
   const { error } = await (supabaseAdmin as any).from("email_preferences").upsert({
     user_id: decoded.userId, marketing_enabled: false, product_updates_enabled: false,
     unsubscribed_at: new Date().toISOString(), unsubscribe_reason: "one_click_unsubscribe",

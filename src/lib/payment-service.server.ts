@@ -148,11 +148,20 @@ export async function completePaymentByReference(
     return { paymentId: (payment as any).id, status: "completed", alreadyCompleted: true };
   }
 
-  if (verifiedAmount !== undefined && Number((payment as any).amount) !== Number(verifiedAmount)) {
+  // Fail closed: never credit a wallet without a provider-verified amount
+  // and currency that match what we recorded.
+  if (
+    typeof verifiedAmount !== "number" ||
+    !Number.isFinite(verifiedAmount) ||
+    Number((payment as any).amount) !== verifiedAmount
+  ) {
     fail("Payment amount mismatch.");
   }
 
-  if (verifiedCurrency && (payment as any).currency !== verifiedCurrency) {
+  if (
+    !verifiedCurrency ||
+    String((payment as any).currency).toUpperCase() !== verifiedCurrency.toUpperCase()
+  ) {
     fail("Payment currency mismatch.");
   }
 

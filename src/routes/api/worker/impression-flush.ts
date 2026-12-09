@@ -11,15 +11,14 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { jsonResponse } from "@/lib/api-response";
+import { hasValidBearer } from "@/lib/bearer-auth.server";
+import { readEnv } from "@/lib/runtime-env.server";
 
 export const Route = createFileRoute("/api/worker/impression-flush")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const authHeader = request.headers.get("authorization");
-        const expectedToken = process.env.IMPRESSION_FLUSH_SECRET;
-
-        if (expectedToken && authHeader !== `Bearer ${expectedToken}`) {
+        if (!hasValidBearer(request, readEnv("IMPRESSION_FLUSH_SECRET"))) {
           return jsonResponse({ ok: false, error: "unauthorized" }, 401);
         }
 
@@ -40,7 +39,10 @@ export const Route = createFileRoute("/api/worker/impression-flush")({
         });
       },
 
-      GET: async () => {
+      GET: async ({ request }) => {
+        if (!hasValidBearer(request, readEnv("IMPRESSION_FLUSH_SECRET"))) {
+          return jsonResponse({ ok: false, error: "unauthorized" }, 401);
+        }
         const { getStreamBacklog, getPendingInfo, checkRedisPersistence } = await import(
           "@/lib/impression-buffer.server"
         );
