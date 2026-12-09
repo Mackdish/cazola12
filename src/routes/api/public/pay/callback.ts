@@ -194,15 +194,26 @@ async function processPayzaCallback(reference: string, rawStatus: string | null,
 
   if (status === "failed" || status === "cancelled") {
     try {
-      let providerStatus: string = status;
-
+      // The callback is unauthenticated, so its claimed status is never
+      // trusted. Only an explicit failed/cancelled verdict from the provider
+      // may change state; if verification is unavailable or inconclusive we
+      // change nothing and return 5xx so the provider retries.
+      let providerStatus: string;
       try {
         providerStatus = (await verifyPayzaPayment(reference)).status;
       } catch {
-        /* provider unreachable — fall back to the callback status */
+        return {
+          ok: false as const,
+          error: "verification_unavailable",
+          message: "Could not verify payment status.",
+          status: "pending",
+        };
       }
       if (providerStatus === "completed") {
         return { ok: true as const, status: "completed" };
+      }
+      if (providerStatus !== "failed" && providerStatus !== "cancelled") {
+        return { ok: true as const, status: "pending" };
       }
 
       const { data: payment } = await (supabaseAdmin as any)

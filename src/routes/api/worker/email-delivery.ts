@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { jsonResponse } from "@/lib/api-response";
+import { hasValidBearer } from "@/lib/bearer-auth.server";
+import { readEnv } from "@/lib/runtime-env.server";
 
 export const Route = createFileRoute("/api/worker/email-delivery")({
   server: { handlers: {
     POST: async ({ request }) => {
-      const secret = process.env.EMAIL_WORKER_SECRET;
-      if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+      if (!hasValidBearer(request, readEnv("EMAIL_WORKER_SECRET"))) {
         return jsonResponse({ ok: false, error: "unauthorized" }, 401);
       }
       try {

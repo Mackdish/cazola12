@@ -49,3 +49,10 @@ curl https://trademall.co.ke/api/_internal/config-check
 ```
 
 It returns booleans for required secrets (`API_KEY_PEPPER`, `AD_TOKEN_SECRET`, `PAYZA_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) without echoing their values.
+
+## Pen-test remediation (Dec 2026)
+
+- `payments_select_public` is dropped (migration `20261209000001_lock_down_payments_rls.sql`); payment reads go through the service-role client or the org-member policy.
+- New secret **`CONFIG_CHECK_SECRET`**: `/api/_internal/config-check` returns 404 without `Authorization: Bearer <secret>`.
+- `IMPRESSION_FLUSH_SECRET` is now mandatory for both GET and POST on `/api/worker/impression-flush` (fail closed). Update any cron/QStash caller to send the bearer header.
+- The payment callback no longer trusts its claimed status when the provider cannot be reached (returns 500 so the provider retries), and wallet credit requires a verified amount and currency.
