@@ -134,7 +134,7 @@ function AboutPage() {
                 together in one connected ecosystem.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Button asChild size="lg" className="h-11 px-8">
+                <Button asChild size="lg" variant="brand">
                   <Link to="/advertisers">
                     Explore TradeMall
                     <ArrowRight className="ml-1.5 size-4" />
@@ -351,7 +351,7 @@ function AboutPage() {
                 TradeMall ecosystem.
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <Button asChild size="lg" className="h-11 px-8">
+                <Button asChild size="lg" variant="brand">
                   <Link to="/advertisers">
                     Explore TradeMall
                     <ArrowRight className="ml-1.5 size-4" />

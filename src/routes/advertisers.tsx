@@ -43,13 +43,13 @@ function AdvertisersPage() {
               protect your brand.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="h-11 px-8">
+              <Button asChild size="lg" variant="brand">
                 <Link to="/auth">
                   Start Advertising
                   <ChevronRight className="ml-1.5 size-4" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-11 px-8">
+              <Button asChild size="lg" variant="outline">
                 <Link to="/pricing">View Pricing</Link>
               </Button>
             </div>
@@ -185,7 +185,7 @@ function AdvertisersPage() {
                 Africa, Uganda, Tanzania, Ghana, and Rwanda.
               </p>
               <div className="mt-6">
-                <Button asChild size="lg" className="h-11 px-8">
+                <Button asChild size="lg" variant="brand">
                   <Link to="/auth">
                     Start Advertising
                     <ChevronRight className="ml-1.5 size-4" />

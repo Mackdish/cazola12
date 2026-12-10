@@ -226,7 +226,7 @@ function ReferralContent({ audience, data }: { audience: ReferralAudience; data:
     <div className="mt-6 space-y-6">
       <ReferralLinkCard code={data.code} link={link} audience={audience} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <MetricCard label="People referred" value={summary.referrals.total} hint={`${summary.referrals.pending} signed up, waiting to qualify`} icon={<Users className="size-4" />} />
         <MetricCard label="Qualified" value={summary.referrals.qualified} hint="Reached their milestone" icon={<Check className="size-4" />} />
         <MetricCard label="Pending rewards" value={formatKes(summary.commissions.pending)} hint="Unlocks as they qualify" />

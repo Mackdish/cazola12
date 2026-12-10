@@ -50,15 +50,15 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             <TradeMallLogo />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-0.5">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
-                className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                 activeProps={{ className: "text-foreground bg-muted" }}
+                activeOptions={{ exact: link.to === "/" }}
               >
-                <link.icon className="size-4" />
                 {link.label}
               </Link>
             ))}
@@ -69,10 +69,10 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             <Button asChild size="sm" variant="ghost" className="hidden md:inline-flex">
               <Link to="/auth">Sign in</Link>
             </Button>
-            <Button asChild size="sm" className="hidden md:inline-flex">
+            <Button asChild size="sm" variant="brand" className="hidden md:inline-flex">
               <Link to="/auth">
                 Get started
-                <ArrowRight className="ml-1.5 size-4" />
+                <ArrowRight className="size-4" />
               </Link>
             </Button>
             <Sheet>
@@ -97,6 +97,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                         to={link.to}
                         className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                         activeProps={{ className: "bg-muted text-foreground" }}
+                        activeOptions={{ exact: link.to === "/" }}
                       >
                         <link.icon className="size-4" />
                         {link.label}
@@ -111,10 +112,10 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                     </Button>
                   </SheetClose>
                   <SheetClose asChild>
-                    <Button asChild>
+                    <Button asChild variant="brand">
                       <Link to="/auth">
                         Get started
-                        <ArrowRight className="ml-1.5 size-4" />
+                        <ArrowRight className="size-4" />
                       </Link>
                     </Button>
                   </SheetClose>

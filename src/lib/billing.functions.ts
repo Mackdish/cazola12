@@ -13,6 +13,7 @@ import {
   adminReviewPayout,
   depositToWallet,
   getBillingSettings,
+  getPublicPricingTerms,
   getPublisherEarnings,
   getSupportedCurrencies,
   getWallet,
@@ -124,6 +125,11 @@ export const addWalletFunds = createServerFn({ method: "POST" })
 export const fetchBillingSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(({ context }) => getBillingSettings(context));
+
+/** Public pricing terms for logged-out marketing pages (no auth). */
+export const fetchPublicPricingTerms = createServerFn({ method: "GET" }).handler(() =>
+  getPublicPricingTerms(),
+);
 
 export const saveRevenueSplit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -166,7 +166,7 @@ function OnboardingPage() {
                     className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-4 transition-all duration-200 ${
                       role === "advertiser"
                         ? "border-primary bg-primary/5"
-                        : "border-border hover:bg-accent"
+                        : "border-border hover:bg-secondary"
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -183,7 +183,7 @@ function OnboardingPage() {
                     className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-4 transition-all duration-200 ${
                       role === "publisher"
                         ? "border-primary bg-primary/5"
-                        : "border-border hover:bg-accent"
+                        : "border-border hover:bg-secondary"
                     }`}
                   >
                     <div className="flex items-center gap-3">

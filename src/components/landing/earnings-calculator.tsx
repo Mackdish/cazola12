@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Info, Wallet } from "lucide-react";
 
 import { Slider } from "@/components/ui/slider";
-import { useBillingSettings } from "@/hooks/use-billing";
+import { usePublicPricingTerms } from "@/hooks/use-billing";
 import { estimateEarnings, formatSharePercent, normalizeShare } from "@/lib/public-terms";
 
 const MIN_VIEWS = 1_000;
@@ -15,7 +15,7 @@ const MAX_VIEWS = 500_000;
  * Clearly labeled as an estimate since actual earnings vary with traffic quality.
  */
 export function EarningsCalculator() {
-  const settings = useBillingSettings();
+  const settings = usePublicPricingTerms();
   const [monthlyPageviews, setMonthlyPageviews] = useState(20_000);
 
   const currency = settings.data?.currency ?? "KES";

@@ -1,6 +1,9 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* Self-hosted brand fonts (previously declared but never loaded). */
+@import "@fontsource-variable/inter-tight/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -12,9 +15,9 @@
 
 @theme inline {
   --font-sans:
-    "Inter Tight", "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    "Inter Tight Variable", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Tight Variable", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -330,13 +333,18 @@
   }
 }
 
-/* Public website mobile alignment. Scoped to PublicLayout so dashboards stay unchanged. */
-@media (max-width: 639px) {
-  .public-page-content {
-    text-align: center;
-  }
-
-  .public-page-content [class*="max-w-"] {
-    margin-inline: auto;
-  }
+/*
+ * Lime is the brand fill colour (buttons, dots, badges), but as TEXT on the
+ * light theme's white surfaces it is ~1.7:1 contrast. Darken lime text and
+ * icons in light mode only (~4.8:1); fills and the dark theme are unchanged.
+ */
+:root:not(.dark) .text-accent {
+  color: oklch(0.52 0.15 132);
 }
+
+/*
+ * (Removed) A blanket mobile rule used to centre ALL text inside
+ * .public-page-content. It centred body copy and step text while icons and
+ * checklists stayed left-aligned, so sections looked misaligned on phones.
+ * Sections now choose their own alignment with text-center where intended.
+ */

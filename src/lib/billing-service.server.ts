@@ -90,6 +90,33 @@ export async function getBillingSettings(ctx: Ctx) {
   };
 }
 
+/**
+ * Public, read-only subset of platform_settings for logged-out marketing
+ * pages (pricing page, homepage earnings estimator). Selects only the columns
+ * that are already published as pricing terms — no limits, maximums or other
+ * internal settings — so it can be served without authentication.
+ */
+export async function getPublicPricingTerms() {
+  const { data, error } = await (await admin())
+    .from("platform_settings")
+    .select(
+      "publisher_revenue_share, earnings_hold_days, minimum_payout_amount, campaign_minimum_budget, minimum_daily_budget, starting_cpc, currency, assumed_ctr",
+    )
+    .maybeSingle();
+  if (error) fail("We couldn't load the current pricing terms.");
+  const r = data as any;
+  return {
+    publisherRevenueShare: amount(r?.publisher_revenue_share ?? 0.4),
+    earningsHoldDays: (r?.earnings_hold_days ?? 7) as number,
+    minimumPayoutAmount: amount(r?.minimum_payout_amount ?? 0),
+    campaignMinimumBudget: amount(r?.campaign_minimum_budget ?? 300),
+    minimumDailyBudget: amount(r?.minimum_daily_budget ?? 100),
+    startingCpc: amount(r?.starting_cpc ?? 5),
+    currency: (r?.currency ?? "KES") as string,
+    assumedCtr: amount(r?.assumed_ctr ?? 0.01),
+  };
+}
+
 export async function saveBillingSettings(
   ctx: Ctx,
   input: { publisherRevenueShare: number; earningsHoldDays: number; minimumPayoutAmount: number },
