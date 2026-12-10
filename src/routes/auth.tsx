@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Loader2, MailCheck, PanelsTopLeft } from "lucide-react";
+import { Building2, CheckCircle2, Loader2, MailCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -123,15 +123,20 @@ function AuthPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="hidden flex-col justify-between bg-sidebar p-10 lg:flex">
-        <Link to="/" className="flex items-center gap-2.5">
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex">
+        <div className="absolute inset-0 bg-mkt-grid opacity-50 [mask-image:radial-gradient(ellipse_at_bottom_left,black_10%,transparent_70%)]" aria-hidden />
+        <div
+          className="absolute -bottom-32 -left-24 size-[28rem] rounded-full bg-gradient-to-tr from-accent/20 via-mkt-blue/15 to-transparent blur-3xl"
+          aria-hidden
+        />
+        <Link to="/" className="relative flex items-center gap-2.5">
           <span className="flex size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-            <PanelsTopLeft className="size-4" />
+            <Building2 className="size-4" />
           </span>
-          <span className="text-sm font-semibold text-sidebar-foreground">TradeMall</span>
+          <span className="text-sm font-semibold">TradeMall</span>
         </Link>
-        <div className="max-w-md space-y-4">
-          <h2 className="text-3xl font-semibold text-sidebar-foreground">
+        <div className="relative max-w-md space-y-5">
+          <h2 className="text-balance text-4xl font-semibold leading-tight tracking-tight">
             One network. Three sides of the market.
           </h2>
           <p className="text-sm leading-relaxed text-sidebar-foreground/70">
@@ -139,9 +144,16 @@ function AuthPage() {
             the marketplace healthy — with strict data isolation between every organization.
           </p>
         </div>
-        <p className="text-xs text-sidebar-foreground/50">
-          Access is enforced in the database, not just the interface.
-        </p>
+        <ul className="relative flex flex-wrap gap-x-5 gap-y-2 text-xs text-sidebar-foreground/70">
+          {["Pay per click or per 1,000 views", "No monthly fees", "Local payment options"].map(
+            (item) => (
+              <li key={item} className="flex items-center gap-1.5">
+                <CheckCircle2 className="size-3.5 text-sidebar-primary" />
+                {item}
+              </li>
+            ),
+          )}
+        </ul>
       </section>
 
       <section className="flex items-center justify-center px-4 py-12 sm:px-8">
@@ -263,7 +275,7 @@ function AuthPage() {
                         <p className="text-xs text-destructive">{fieldErrors["password"]}</p>
                       ) : null}
                     </div>
-                    <Button type="submit" className="w-full" disabled={submitting}>
+                    <Button type="submit" variant="brand" className="w-full" disabled={submitting}>
                       {submitting ? <Loader2 className="size-4 animate-spin" /> : null}
                       Sign in
                     </Button>
@@ -318,7 +330,7 @@ function AuthPage() {
                         </p>
                       )}
                     </div>
-                    <Button type="submit" className="w-full" disabled={submitting}>
+                    <Button type="submit" variant="brand" className="w-full" disabled={submitting}>
                       {submitting ? <Loader2 className="size-4 animate-spin" /> : null}
                       Create account
                     </Button>

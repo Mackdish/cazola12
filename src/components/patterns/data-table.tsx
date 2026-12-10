@@ -60,12 +60,12 @@ export function DataTable<Row>({
       <Table>
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <TableHeader>
-          <TableRow className="bg-muted/45 hover:bg-muted/45">
+          <TableRow className="bg-muted/70 hover:bg-muted/70 dark:bg-background/60 dark:hover:bg-background/60">
             {columns.map((column) => (
               <TableHead
                 key={column.id}
                 className={cn(
-                  "h-10 whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-muted-foreground",
+                  "h-10 whitespace-nowrap text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground",
                   column.align === "right" && "text-right",
                   column.className,
                 )}

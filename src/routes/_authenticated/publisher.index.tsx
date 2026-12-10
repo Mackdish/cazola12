@@ -59,13 +59,13 @@ function PublisherOverview() {
         description="Monitor your website performance, ad zone revenue, and earnings."
         actions={<div className="flex gap-2"><Button asChild size="sm" variant="outline"><Link to="/publisher/placements">Manage placements</Link></Button><Button asChild size="sm" variant="outline"><Link to="/publisher/websites">Manage websites</Link></Button></div>}
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <MetricCard label="Impressions (30d)" value={summary?.impressions?.toLocaleString() ?? "—"} hint={`${summary?.clicks?.toLocaleString() ?? 0} clicks`} icon={<Eye className="size-4" />} />
         <MetricCard label="CTR" value={summary?.ctr ? `${(summary.ctr * 100).toFixed(2)}%` : "—"} hint="Click-through rate" icon={<MousePointerClick className="size-4" />} />
         <MetricCard label="Earnings (30d)" value={summary?.earnings ? formatCurrency(summary.earnings, currency) : "—"} hint={summary?.rpm ? `RPM ${formatCurrency(summary.rpm, currency)}` : "Revenue per 1k impressions"} icon={<Coins className="size-4" />} />
         <MetricCard label="Available balance" value={formatCurrency(balance, currency)} hint="Ready for payout" icon={<Wallet className="size-4" />} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <MetricCard label="Websites" value={String(websites?.length ?? 0)} hint={`${verifiedWebsites.length} verified`} icon={<Globe className="size-4" />} />
         <MetricCard label="Ad zones" value={String(zones?.length ?? 0)} hint={`${activeZones.length} active`} icon={<Image className="size-4" />} />
         <MetricCard label="RPM" value={summary?.rpm ? formatCurrency(summary.rpm, currency) : "—"} hint="Revenue per 1k impressions" icon={<TrendingUp className="size-4" />} />

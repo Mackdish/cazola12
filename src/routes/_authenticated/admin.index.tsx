@@ -112,7 +112,7 @@ function AdminOverview() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <MetricCard
           label="Advertisers"
           value={String(advertisers.data?.length ?? 0)}
@@ -139,7 +139,7 @@ function AdminOverview() {
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <MetricCard
           label="Impressions (30d)"
           value={summary?.totalImpressions?.toLocaleString() ?? "—"}
@@ -166,7 +166,7 @@ function AdminOverview() {
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <MetricCard
           label="Publisher earnings"
           value={formatCurrency(totalPublisherEarnings, billing.data?.currency ?? "USD")}

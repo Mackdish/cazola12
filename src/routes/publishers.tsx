@@ -32,13 +32,13 @@ function PublishersPage() {
               approval, one-line integration, transparent earnings, and reliable payments.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="h-11 px-8">
+              <Button asChild size="lg" variant="brand">
                 <Link to="/auth">
                   Become a Publisher
                   <ChevronRight className="ml-1.5 size-4" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-11 px-8">
+              <Button asChild size="lg" variant="outline">
                 <Link to="/help">View Documentation</Link>
               </Button>
             </div>
@@ -169,7 +169,7 @@ function PublishersPage() {
                 costs. No risk.
               </p>
               <div className="mt-6">
-                <Button asChild size="lg" className="h-11 px-8">
+                <Button asChild size="lg" variant="brand">
                   <Link to="/auth">
                     Start Monetizing
                     <ChevronRight className="ml-1.5 size-4" />

@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PublicLayout } from "@/components/layout/public-layout";
-import { useBillingSettings } from "@/hooks/use-billing";
+import { usePublicPricingTerms } from "@/hooks/use-billing";
 import { pageMetadata } from "@/lib/seo";
 import { AD_FORMATS } from "@/lib/publisher-domain";
 import {
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/pricing")({
 });
 
 function PricingPage() {
-  const settings = useBillingSettings();
+  const settings = usePublicPricingTerms();
   const [budget, setBudget] = useState("300");
   const [model, setModel] = useState("cpc");
 
@@ -134,7 +134,7 @@ function PricingPage() {
                 </div>
 
                 <div className="pt-4">
-                  <Button asChild size="lg" className="h-11 px-8">
+                  <Button asChild size="lg" variant="brand">
                     <Link to="/auth">
                       Create Campaign
                       <ChevronRight className="ml-1.5 size-4" />
@@ -154,7 +154,7 @@ function PricingPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {publisherTermsLoaded
                       ? `Publishers earn ${formatSharePercent(settings.data!.publisherRevenueShare)} of eligible advertising revenue. Invalid traffic earns nothing.`
-                      : "Loading current revenue share…"}
+                      : settings.isError ? "Current terms are shown in your publisher dashboard." : "Loading current revenue share…"}
                   </p>
                 </div>
 
@@ -163,7 +163,7 @@ function PricingPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {publisherTermsLoaded
                       ? describeMinimumPayout(settings.data!.minimumPayoutAmount, currency)
-                      : "Loading current payout terms…"}
+                      : settings.isError ? "Current terms are shown in your publisher dashboard." : "Loading current payout terms…"}
                   </p>
                 </div>
 
@@ -172,7 +172,7 @@ function PricingPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {publisherTermsLoaded
                       ? `Earnings become available after a ${holdDays}-day hold. Once your available earnings reach the minimum, you can request a payout from your dashboard.`
-                      : "Loading current payout terms…"}
+                      : settings.isError ? "Current terms are shown in your publisher dashboard." : "Loading current payout terms…"}
                   </p>
                 </div>
 
@@ -185,7 +185,7 @@ function PricingPage() {
                 </div>
 
                 <div className="pt-4">
-                  <Button asChild size="lg" variant="outline" className="h-11 px-8">
+                  <Button asChild size="lg" variant="outline">
                     <Link to="/auth">
                       Become a Publisher
                       <ChevronRight className="ml-1.5 size-4" />

@@ -11,6 +11,7 @@ import {
   fetchAdminPayouts,
   fetchAdminWalletTransactions,
   fetchBillingSettings,
+  fetchPublicPricingTerms,
   fetchCampaignSpend,
   fetchPayouts,
   fetchPublisherEarnings,
@@ -46,6 +47,17 @@ export function useAdvertiserOrg() {
 export function useBillingSettings() {
   const fn = useServerFn(fetchBillingSettings);
   return useQuery({ queryKey: ["billing", "settings"], queryFn: () => fn({}) });
+}
+
+/** Public pricing terms; works for logged-out visitors. */
+export function usePublicPricingTerms() {
+  const fn = useServerFn(fetchPublicPricingTerms);
+  return useQuery({
+    queryKey: ["billing", "public-pricing-terms"],
+    queryFn: () => fn({}),
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
 }
 
 export function useSupportedCurrencies() {

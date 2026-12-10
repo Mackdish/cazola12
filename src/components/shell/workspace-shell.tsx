@@ -1,11 +1,11 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
+  Building2,
   ChevronDown,
   CreditCard,
   LogOut,
   Menu,
-  Search,
   ShieldCheck,
   User2,
   Wallet,
@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { TradeMallLogo } from "@/components/branding/trademall-logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,7 +24,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/lib/auth-context";
@@ -51,7 +49,10 @@ function initialsOf(name: string | null, email: string | null): string {
 function Brand() {
   return (
     <Link to="/" className="flex items-center gap-2.5 text-sidebar-foreground">
-      <TradeMallLogo />
+      <span className="flex size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
+        <Building2 className="size-4" />
+      </span>
+      <span className="text-sm font-semibold tracking-tight">TradeMall</span>
     </Link>
   );
 }
@@ -75,13 +76,14 @@ function SidebarNav({ workspace, onNavigate }: { workspace: Workspace; onNavigat
                 onClick={onNavigate}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground/75 transition-colors",
-                  "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                  "relative flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground/70 transition-colors",
+                  "hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                  isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
+                  isActive &&
+                    "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary",
                 )}
               >
-                <item.icon className="size-4 shrink-0" />
+                <item.icon className={cn("size-4 shrink-0", isActive && "text-sidebar-primary")} />
                 {item.label}
               </Link>
             );
@@ -216,18 +218,13 @@ function TopBar({
         >
           <Menu className="size-5" />
         </Button>
-        <span className="hidden shrink-0 text-eyebrow sm:inline">{WORKSPACE_LABELS[workspace]}</span>
+        <span className="hidden shrink-0 text-eyebrow sm:inline">
+          {WORKSPACE_LABELS[workspace]}
+        </span>
         <Separator orientation="vertical" className="hidden h-4 shrink-0 sm:block" />
         <span className="truncate text-sm font-medium text-muted-foreground">{orgName ?? "—"}</span>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <div className="hidden md:flex items-center relative">
-          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search..."
-            className="h-9 w-64 pl-8 text-xs"
-          />
-        </div>
         <ThemeToggle />
         <Notifications />
         <ProfileMenu />
@@ -235,7 +232,6 @@ function TopBar({
     </header>
   );
 }
-
 
 export function WorkspaceShell({
   workspace,
@@ -258,7 +254,7 @@ export function WorkspaceShell({
         <aside
           className={cn(
             "hidden bg-sidebar lg:flex lg:h-screen lg:flex-col lg:sticky lg:top-0 transition-all",
-            collapsed && "lg:w-[4.5rem]"
+            collapsed && "lg:w-[4.5rem]",
           )}
         >
           <div className="flex h-14 items-center border-b border-sidebar-border px-5">
@@ -315,7 +311,6 @@ export function WorkspaceShell({
             <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6">{children}</div>
           </main>
         </div>
-
       </div>
     </div>
   );
