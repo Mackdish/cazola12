@@ -475,11 +475,23 @@ export async function verifyAndCompletePayment(
     return { paymentId: (payment as any).id, status: "completed", alreadyCompleted: true };
   }
 
-  if (verification.amount !== undefined && Number((payment as any).amount) !== Number(verification.amount)) {
+  // Fail closed (same rule as completePaymentByReference): never credit a
+  // wallet without a provider-verified amount and currency that match what we
+  // recorded. Previously a missing amount or currency skipped the check.
+  const verifiedAmount = verification.amount;
+  if (
+    typeof verifiedAmount !== "number" ||
+    !Number.isFinite(verifiedAmount) ||
+    Number((payment as any).amount) !== verifiedAmount
+  ) {
     fail("Payment amount mismatch.");
   }
 
-  if (verification.currency && (payment as any).currency !== verification.currency) {
+  const verifiedCurrency = verification.currency;
+  if (
+    !verifiedCurrency ||
+    String((payment as any).currency).toUpperCase() !== verifiedCurrency.toUpperCase()
+  ) {
     fail("Payment currency mismatch.");
   }
 
