@@ -12,6 +12,11 @@ type Client = SupabaseClient<Database>;
 
 export class FraudError extends Error {}
 
+/** Same IP + same campaign click limits (window, suspicious above, blocked above). */
+export const IP_CLICK_WINDOW_MS = 10 * 60 * 1000;
+export const IP_CLICK_SUSPICIOUS = 3;
+export const IP_CLICK_BLOCK = 5;
+
 export type FraudSignal = {
   type: string;
   severity: "normal" | "suspicious" | "blocked" | "review_required";
@@ -39,13 +44,21 @@ export async function evaluateClickFraud(
 ): Promise<FraudEvaluation> {
   const signals: FraudSignal[] = [];
 
-  const [recentClicks, recentImpressions, ipHistory] = await Promise.all([
+  const [recentClicks, ipClicks, recentImpressions, ipHistory] = await Promise.all([
     client
       .from("clicks")
       .select("id", { count: "exact", head: true })
       .eq("campaign_id", input.campaignId)
       .eq("publisher_id", input.publisherId)
       .gte("created_at", new Date(Date.now() - 60 * 1000).toISOString()),
+    // Same visitor IP clicking the same campaign repeatedly. The current click
+    // row is already inserted when this runs, so the count includes it.
+    client
+      .from("clicks")
+      .select("id", { count: "exact", head: true })
+      .eq("campaign_id", input.campaignId)
+      .eq("ip_address" as never, input.ipAddress)
+      .gte("created_at", new Date(Date.now() - IP_CLICK_WINDOW_MS).toISOString()),
     client
       .from("impressions")
       .select("id", { count: "exact", head: true })
@@ -55,18 +68,33 @@ export async function evaluateClickFraud(
     client
       .from("fraud_events" as never)
       .select("severity, score")
-      .eq("ip_address", input.ipAddress)
+      .eq("ip_address" as never, input.ipAddress)
       .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()),
   ]);
 
   const clickCount = recentClicks.count ?? 0;
+  const sameIpClicks = ipClicks.count ?? 0;
   const impressionCount = recentImpressions.count ?? 0;
   const history = ipHistory.data ?? [];
 
+  // Per-visitor rule: this is what actually stops one person (or one bot IP)
+  // draining a CPC budget. Blocked clicks are not billed.
+  if (sameIpClicks > IP_CLICK_SUSPICIOUS) {
+    signals.push({
+      type: "ip_rapid_clicks",
+      severity: sameIpClicks > IP_CLICK_BLOCK ? "blocked" : "suspicious",
+      score: Math.min(1, sameIpClicks / (IP_CLICK_BLOCK * 2)),
+      metadata: { sameIpClicks, windowMs: IP_CLICK_WINDOW_MS },
+    });
+  }
+
+  // Site-wide volume across all visitors is only a review signal. It used to
+  // block billing outright above 30 clicks/min, which would refuse to charge
+  // every genuine visitor on a busy publisher.
   if (clickCount > 10) {
     signals.push({
       type: "rapid_clicks",
-      severity: clickCount > 30 ? "blocked" : "suspicious",
+      severity: clickCount > 30 ? "review_required" : "suspicious",
       score: Math.min(1, clickCount / 50),
       metadata: { clickCount, windowMs: 60000 },
     });
@@ -146,7 +174,7 @@ export async function evaluateImpressionFraud(
     client
       .from("fraud_events" as never)
       .select("severity, score")
-      .eq("ip_address", input.ipAddress)
+      .eq("ip_address" as never, input.ipAddress)
       .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()),
   ]);
 

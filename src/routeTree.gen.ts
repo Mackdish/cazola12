@@ -10,8 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as BlogRouteImport } from './routes/blog'
-import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdvertisersRouteImport } from './routes/advertisers'
@@ -26,9 +24,15 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedEmailPreferencesRouteImport } from './routes/_authenticated/email-preferences'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedPublisherRouteImport } from './routes/_authenticated/publisher'
 import { Route as AdLoaderDotjsRouteImport } from './routes/ad/loader[.]js'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as BlogHowToAdvertiseYourBusinessOnTrademallRouteImport } from './routes/blog/how-to-advertise-your-business-on-trademall'
+import { Route as BlogHowToCreateYourFirstTrademallAdCampaignRouteImport } from './routes/blog/how-to-create-your-first-trademall-ad-campaign'
+import { Route as BlogHowToMonetizeYourWebsiteWithTrademallRouteImport } from './routes/blog/how-to-monetize-your-website-with-trademall'
 import { Route as PaymentConfirmRouteImport } from './routes/payment.confirm'
 import { Route as PoliciesIndexRouteImport } from './routes/policies.index'
 import { Route as PoliciesSlugRouteImport } from './routes/policies.$slug'
@@ -44,18 +48,18 @@ import { Route as AuthenticatedAdminAdsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAdminAdsTxtRouteImport } from './routes/_authenticated/admin.ads-txt'
 import { Route as AuthenticatedAdminAdvertisersRouteImport } from './routes/_authenticated/admin.advertisers'
 import { Route as AuthenticatedAdminAnalyticsRouteImport } from './routes/_authenticated/admin.analytics'
-import { Route as AuthenticatedAdminEmailRouteImport } from './routes/_authenticated/admin.email'
-import { Route as AuthenticatedEmailPreferencesRouteImport } from './routes/_authenticated/email-preferences'
 import { Route as AuthenticatedAdminApiRouteImport } from './routes/_authenticated/admin.api'
 import { Route as AuthenticatedAdminApiDocsRouteImport } from './routes/_authenticated/admin.api-docs'
 import { Route as AuthenticatedAdminBlogRouteImport } from './routes/_authenticated/admin.blog'
 import { Route as AuthenticatedAdminCampaignsRouteImport } from './routes/_authenticated/admin.campaigns'
 import { Route as AuthenticatedAdminCreativesRouteImport } from './routes/_authenticated/admin.creatives'
+import { Route as AuthenticatedAdminEmailRouteImport } from './routes/_authenticated/admin.email'
 import { Route as AuthenticatedAdminFraudRouteImport } from './routes/_authenticated/admin.fraud'
 import { Route as AuthenticatedAdminHealthRouteImport } from './routes/_authenticated/admin.health'
 import { Route as AuthenticatedAdminPayoutsRouteImport } from './routes/_authenticated/admin.payouts'
 import { Route as AuthenticatedAdminPoliciesRouteImport } from './routes/_authenticated/admin.policies'
 import { Route as AuthenticatedAdminPublishersRouteImport } from './routes/_authenticated/admin.publishers'
+import { Route as AuthenticatedAdminReferralsRouteImport } from './routes/_authenticated/admin.referrals'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminTransactionsRouteImport } from './routes/_authenticated/admin.transactions'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
@@ -66,6 +70,7 @@ import { Route as AuthenticatedAdvertiserAdvertisementsRouteImport } from './rou
 import { Route as AuthenticatedAdvertiserAnalyticsRouteImport } from './routes/_authenticated/advertiser.analytics'
 import { Route as AuthenticatedAdvertiserApiRouteImport } from './routes/_authenticated/advertiser.api'
 import { Route as AuthenticatedAdvertiserCreativesRouteImport } from './routes/_authenticated/advertiser.creatives'
+import { Route as AuthenticatedAdvertiserReferralsRouteImport } from './routes/_authenticated/advertiser.referrals'
 import { Route as AuthenticatedAdvertiserSettingsRouteImport } from './routes/_authenticated/advertiser.settings'
 import { Route as AuthenticatedAdvertiserTransactionsRouteImport } from './routes/_authenticated/advertiser.transactions'
 import { Route as AuthenticatedAdvertiserWalletRouteImport } from './routes/_authenticated/advertiser.wallet'
@@ -77,26 +82,30 @@ import { Route as AuthenticatedPublisherApiRouteImport } from './routes/_authent
 import { Route as AuthenticatedPublisherEarningsRouteImport } from './routes/_authenticated/publisher.earnings'
 import { Route as AuthenticatedPublisherGetStartedRouteImport } from './routes/_authenticated/publisher.get-started'
 import { Route as AuthenticatedPublisherPayoutsRouteImport } from './routes/_authenticated/publisher.payouts'
+import { Route as AuthenticatedPublisherPlacementsRouteImport } from './routes/_authenticated/publisher.placements'
 import { Route as AuthenticatedPublisherPoliciesRouteImport } from './routes/_authenticated/publisher.policies'
+import { Route as AuthenticatedPublisherReferralsRouteImport } from './routes/_authenticated/publisher.referrals'
 import { Route as AuthenticatedPublisherSandboxRouteImport } from './routes/_authenticated/publisher.sandbox'
 import { Route as AuthenticatedPublisherSettingsRouteImport } from './routes/_authenticated/publisher.settings'
 import { Route as ApiInternalConfigCheckRouteImport } from './routes/api/_internal/config-check'
+import { Route as ApiEmailUnsubscribeRouteImport } from './routes/api/email/unsubscribe'
 import { Route as ApiPublicAdRouteImport } from './routes/api/public/ad'
 import { Route as ApiPublicAdReportRouteImport } from './routes/api/public/ad-report'
 import { Route as ApiPublicClickRouteImport } from './routes/api/public/click'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicImpressionRouteImport } from './routes/api/public/impression'
 import { Route as ApiPublicOpenapiDotjsonRouteImport } from './routes/api/public/openapi[.]json'
+import { Route as ApiPublicPlacementsRouteImport } from './routes/api/public/placements'
 import { Route as ApiV1AnalyticsRouteImport } from './routes/api/v1/analytics'
 import { Route as ApiV1PayRouteImport } from './routes/api/v1/pay'
 import { Route as ApiV1WalletRouteImport } from './routes/api/v1/wallet'
-import { Route as ApiWorkerImpressionFlushRouteImport } from './routes/api/worker/impression-flush'
-import { Route as ApiWorkerEmailDeliveryRouteImport } from './routes/api/worker/email-delivery'
 import { Route as ApiWebhooksResendRouteImport } from './routes/api/webhooks/resend'
-import { Route as ApiEmailUnsubscribeRouteImport } from './routes/api/email/unsubscribe'
+import { Route as ApiWorkerEmailDeliveryRouteImport } from './routes/api/worker/email-delivery'
+import { Route as ApiWorkerImpressionFlushRouteImport } from './routes/api/worker/impression-flush'
 import { Route as AuthenticatedAdminPoliciesContentRouteImport } from './routes/_authenticated/admin.policies.content'
 import { Route as AuthenticatedAdvertiserCampaignsIndexRouteImport } from './routes/_authenticated/advertiser.campaigns.index'
 import { Route as AuthenticatedAdvertiserCampaignsCampaignIdRouteImport } from './routes/_authenticated/advertiser.campaigns.$campaignId'
+import { Route as AuthenticatedPublisherPlacementsWebsiteIdRouteImport } from './routes/_authenticated/publisher.placements.$websiteId'
 import { Route as AuthenticatedPublisherWebsitesIndexRouteImport } from './routes/_authenticated/publisher.websites.index'
 import { Route as AuthenticatedPublisherWebsitesWebsiteIdRouteImport } from './routes/_authenticated/publisher.websites.$websiteId'
 import { Route as ApiPublicPayCallbackRouteImport } from './routes/api/public/pay/callback'
@@ -124,16 +133,6 @@ import { Route as ApiV1AdsChar91DotDotChar93ServedRouteImport } from './routes/a
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BlogRoute = BlogRouteImport.update({
-  id: '/blog',
-  path: '/blog',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BlogSlugRoute = BlogSlugRouteImport.update({
-  id: '/blog/$slug',
-  path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -205,6 +204,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEmailPreferencesRoute =
+  AuthenticatedEmailPreferencesRouteImport.update({
+    id: '/email-preferences',
+    path: '/email-preferences',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -220,6 +225,34 @@ const AdLoaderDotjsRoute = AdLoaderDotjsRouteImport.update({
   path: '/ad/loader.js',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogHowToAdvertiseYourBusinessOnTrademallRoute =
+  BlogHowToAdvertiseYourBusinessOnTrademallRouteImport.update({
+    id: '/blog/how-to-advertise-your-business-on-trademall',
+    path: '/blog/how-to-advertise-your-business-on-trademall',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const BlogHowToCreateYourFirstTrademallAdCampaignRoute =
+  BlogHowToCreateYourFirstTrademallAdCampaignRouteImport.update({
+    id: '/blog/how-to-create-your-first-trademall-ad-campaign',
+    path: '/blog/how-to-create-your-first-trademall-ad-campaign',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const BlogHowToMonetizeYourWebsiteWithTrademallRoute =
+  BlogHowToMonetizeYourWebsiteWithTrademallRouteImport.update({
+    id: '/blog/how-to-monetize-your-website-with-trademall',
+    path: '/blog/how-to-monetize-your-website-with-trademall',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PaymentConfirmRoute = PaymentConfirmRouteImport.update({
   id: '/payment/confirm',
   path: '/payment/confirm',
@@ -302,14 +335,6 @@ const AuthenticatedAdminAnalyticsRoute =
     path: '/analytics',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedEmailPreferencesRoute = AuthenticatedEmailPreferencesRouteImport.update({
-  id: '/email-preferences', path: '/email-preferences', getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAdminEmailRoute = AuthenticatedAdminEmailRouteImport.update({
-  id: '/email',
-  path: '/email',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
 const AuthenticatedAdminApiRoute = AuthenticatedAdminApiRouteImport.update({
   id: '/api',
   path: '/api',
@@ -321,6 +346,11 @@ const AuthenticatedAdminApiDocsRoute =
     path: '/api-docs',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminBlogRoute = AuthenticatedAdminBlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminCampaignsRoute =
   AuthenticatedAdminCampaignsRouteImport.update({
     id: '/campaigns',
@@ -333,6 +363,11 @@ const AuthenticatedAdminCreativesRoute =
     path: '/creatives',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminEmailRoute = AuthenticatedAdminEmailRouteImport.update({
+  id: '/email',
+  path: '/email',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminFraudRoute = AuthenticatedAdminFraudRouteImport.update({
   id: '/fraud',
   path: '/fraud',
@@ -350,11 +385,6 @@ const AuthenticatedAdminPayoutsRoute =
     path: '/payouts',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminBlogRoute = AuthenticatedAdminBlogRouteImport.update({
-  id: '/blog',
-  path: '/blog',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
 const AuthenticatedAdminPoliciesRoute =
   AuthenticatedAdminPoliciesRouteImport.update({
     id: '/policies',
@@ -365,6 +395,12 @@ const AuthenticatedAdminPublishersRoute =
   AuthenticatedAdminPublishersRouteImport.update({
     id: '/publishers',
     path: '/publishers',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminReferralsRoute =
+  AuthenticatedAdminReferralsRouteImport.update({
+    id: '/referrals',
+    path: '/referrals',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminSettingsRoute =
@@ -424,6 +460,12 @@ const AuthenticatedAdvertiserCreativesRoute =
   AuthenticatedAdvertiserCreativesRouteImport.update({
     id: '/advertiser/creatives',
     path: '/advertiser/creatives',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdvertiserReferralsRoute =
+  AuthenticatedAdvertiserReferralsRouteImport.update({
+    id: '/advertiser/referrals',
+    path: '/advertiser/referrals',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdvertiserSettingsRoute =
@@ -492,10 +534,22 @@ const AuthenticatedPublisherPayoutsRoute =
     path: '/payouts',
     getParentRoute: () => AuthenticatedPublisherRoute,
   } as any)
+const AuthenticatedPublisherPlacementsRoute =
+  AuthenticatedPublisherPlacementsRouteImport.update({
+    id: '/placements',
+    path: '/placements',
+    getParentRoute: () => AuthenticatedPublisherRoute,
+  } as any)
 const AuthenticatedPublisherPoliciesRoute =
   AuthenticatedPublisherPoliciesRouteImport.update({
     id: '/policies',
     path: '/policies',
+    getParentRoute: () => AuthenticatedPublisherRoute,
+  } as any)
+const AuthenticatedPublisherReferralsRoute =
+  AuthenticatedPublisherReferralsRouteImport.update({
+    id: '/referrals',
+    path: '/referrals',
     getParentRoute: () => AuthenticatedPublisherRoute,
   } as any)
 const AuthenticatedPublisherSandboxRoute =
@@ -513,6 +567,11 @@ const AuthenticatedPublisherSettingsRoute =
 const ApiInternalConfigCheckRoute = ApiInternalConfigCheckRouteImport.update({
   id: '/api/_internal/config-check',
   path: '/api/config-check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEmailUnsubscribeRoute = ApiEmailUnsubscribeRouteImport.update({
+  id: '/api/email/unsubscribe',
+  path: '/api/email/unsubscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicAdRoute = ApiPublicAdRouteImport.update({
@@ -545,6 +604,11 @@ const ApiPublicOpenapiDotjsonRoute = ApiPublicOpenapiDotjsonRouteImport.update({
   path: '/api/public/openapi.json',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPlacementsRoute = ApiPublicPlacementsRouteImport.update({
+  id: '/api/public/placements',
+  path: '/api/public/placements',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1AnalyticsRoute = ApiV1AnalyticsRouteImport.update({
   id: '/api/v1/analytics',
   path: '/api/v1/analytics',
@@ -560,21 +624,22 @@ const ApiV1WalletRoute = ApiV1WalletRouteImport.update({
   path: '/api/v1/wallet',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWebhooksResendRoute = ApiWebhooksResendRouteImport.update({
+  id: '/api/webhooks/resend',
+  path: '/api/webhooks/resend',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWorkerEmailDeliveryRoute = ApiWorkerEmailDeliveryRouteImport.update({
+  id: '/api/worker/email-delivery',
+  path: '/api/worker/email-delivery',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWorkerImpressionFlushRoute =
   ApiWorkerImpressionFlushRouteImport.update({
     id: '/api/worker/impression-flush',
     path: '/api/worker/impression-flush',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiWorkerEmailDeliveryRoute = ApiWorkerEmailDeliveryRouteImport.update({
-  id: '/api/worker/email-delivery', path: '/api/worker/email-delivery', getParentRoute: () => rootRouteImport,
-} as any)
-const ApiWebhooksResendRoute = ApiWebhooksResendRouteImport.update({
-  id: '/api/webhooks/resend', path: '/api/webhooks/resend', getParentRoute: () => rootRouteImport,
-} as any)
-const ApiEmailUnsubscribeRoute = ApiEmailUnsubscribeRouteImport.update({
-  id: '/api/email/unsubscribe', path: '/api/email/unsubscribe', getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedAdminPoliciesContentRoute =
   AuthenticatedAdminPoliciesContentRouteImport.update({
     id: '/content',
@@ -592,6 +657,12 @@ const AuthenticatedAdvertiserCampaignsCampaignIdRoute =
     id: '/advertiser/campaigns/$campaignId',
     path: '/advertiser/campaigns/$campaignId',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPublisherPlacementsWebsiteIdRoute =
+  AuthenticatedPublisherPlacementsWebsiteIdRouteImport.update({
+    id: '/$websiteId',
+    path: '/$websiteId',
+    getParentRoute: () => AuthenticatedPublisherPlacementsRoute,
   } as any)
 const AuthenticatedPublisherWebsitesIndexRoute =
   AuthenticatedPublisherWebsitesIndexRouteImport.update({
@@ -715,8 +786,6 @@ const ApiV1AdsChar91DotDotChar93ServedRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/blog': typeof BlogRoute
-  '/blog/$slug': typeof BlogSlugRoute
   '/about': typeof AboutRoute
   '/advertisers': typeof AdvertisersRoute
   '/auth': typeof AuthRoute
@@ -730,15 +799,21 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/email-preferences': typeof AuthenticatedEmailPreferencesRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/publisher': typeof AuthenticatedPublisherRouteWithChildren
   '/ad/loader.js': typeof AdLoaderDotjsRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/blog/how-to-advertise-your-business-on-trademall': typeof BlogHowToAdvertiseYourBusinessOnTrademallRoute
+  '/blog/how-to-create-your-first-trademall-ad-campaign': typeof BlogHowToCreateYourFirstTrademallAdCampaignRoute
+  '/blog/how-to-monetize-your-website-with-trademall': typeof BlogHowToMonetizeYourWebsiteWithTrademallRoute
   '/payment/confirm': typeof PaymentConfirmRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/policies/ad-placement': typeof PoliciesAdPlacementRoute
   '/policies/invalid-traffic': typeof PoliciesInvalidTrafficRoute
   '/policies/publisher-guidelines': typeof PoliciesPublisherGuidelinesRoute
   '/sitemap/xml': typeof SitemapXmlRoute
+  '/blog/': typeof BlogIndexRoute
   '/policies/': typeof PoliciesIndexRoute
   '/admin/ad-reports': typeof AuthenticatedAdminAdReportsRoute
   '/admin/ad-safety': typeof AuthenticatedAdminAdSafetyRoute
@@ -747,17 +822,18 @@ export interface FileRoutesByFullPath {
   '/admin/ads-txt': typeof AuthenticatedAdminAdsTxtRoute
   '/admin/advertisers': typeof AuthenticatedAdminAdvertisersRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
-  '/admin/email': typeof AuthenticatedAdminEmailRoute
-  '/email-preferences': typeof AuthenticatedEmailPreferencesRoute
   '/admin/api': typeof AuthenticatedAdminApiRoute
   '/admin/api-docs': typeof AuthenticatedAdminApiDocsRoute
+  '/admin/blog': typeof AuthenticatedAdminBlogRoute
   '/admin/campaigns': typeof AuthenticatedAdminCampaignsRoute
   '/admin/creatives': typeof AuthenticatedAdminCreativesRoute
+  '/admin/email': typeof AuthenticatedAdminEmailRoute
   '/admin/fraud': typeof AuthenticatedAdminFraudRoute
   '/admin/health': typeof AuthenticatedAdminHealthRoute
   '/admin/payouts': typeof AuthenticatedAdminPayoutsRoute
   '/admin/policies': typeof AuthenticatedAdminPoliciesRouteWithChildren
   '/admin/publishers': typeof AuthenticatedAdminPublishersRoute
+  '/admin/referrals': typeof AuthenticatedAdminReferralsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/transactions': typeof AuthenticatedAdminTransactionsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -767,6 +843,7 @@ export interface FileRoutesByFullPath {
   '/advertiser/analytics': typeof AuthenticatedAdvertiserAnalyticsRoute
   '/advertiser/api': typeof AuthenticatedAdvertiserApiRoute
   '/advertiser/creatives': typeof AuthenticatedAdvertiserCreativesRoute
+  '/advertiser/referrals': typeof AuthenticatedAdvertiserReferralsRoute
   '/advertiser/settings': typeof AuthenticatedAdvertiserSettingsRoute
   '/advertiser/transactions': typeof AuthenticatedAdvertiserTransactionsRoute
   '/advertiser/wallet': typeof AuthenticatedAdvertiserWalletRoute
@@ -777,30 +854,32 @@ export interface FileRoutesByFullPath {
   '/publisher/earnings': typeof AuthenticatedPublisherEarningsRoute
   '/publisher/get-started': typeof AuthenticatedPublisherGetStartedRoute
   '/publisher/payouts': typeof AuthenticatedPublisherPayoutsRoute
+  '/publisher/placements': typeof AuthenticatedPublisherPlacementsRouteWithChildren
   '/publisher/policies': typeof AuthenticatedPublisherPoliciesRoute
+  '/publisher/referrals': typeof AuthenticatedPublisherReferralsRoute
   '/publisher/sandbox': typeof AuthenticatedPublisherSandboxRoute
   '/publisher/settings': typeof AuthenticatedPublisherSettingsRoute
   '/api/config-check': typeof ApiInternalConfigCheckRoute
+  '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/public/ad': typeof ApiPublicAdRoute
   '/api/public/ad-report': typeof ApiPublicAdReportRoute
   '/api/public/click': typeof ApiPublicClickRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/impression': typeof ApiPublicImpressionRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
+  '/api/public/placements': typeof ApiPublicPlacementsRoute
   '/api/v1/analytics': typeof ApiV1AnalyticsRoute
   '/api/v1/pay': typeof ApiV1PayRoute
   '/api/v1/wallet': typeof ApiV1WalletRouteWithChildren
-  '/api/worker/impression-flush': typeof ApiWorkerImpressionFlushRoute
-  '/api/worker/email-delivery': typeof ApiWorkerEmailDeliveryRoute
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
-  '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
+  '/api/worker/email-delivery': typeof ApiWorkerEmailDeliveryRoute
+  '/api/worker/impression-flush': typeof ApiWorkerImpressionFlushRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
-  '/admin/blog': typeof AuthenticatedAdminBlogRoute
-  '/admin/blog': typeof AuthenticatedAdminBlogRoute
   '/advertiser/': typeof AuthenticatedAdvertiserIndexRoute
   '/publisher/': typeof AuthenticatedPublisherIndexRoute
   '/admin/policies/content': typeof AuthenticatedAdminPoliciesContentRoute
   '/advertiser/campaigns/$campaignId': typeof AuthenticatedAdvertiserCampaignsCampaignIdRoute
+  '/publisher/placements/$websiteId': typeof AuthenticatedPublisherPlacementsWebsiteIdRoute
   '/publisher/websites/$websiteId': typeof AuthenticatedPublisherWebsitesWebsiteIdRoute
   '/api/public/pay/callback': typeof ApiPublicPayCallbackRoute
   '/api/v1/ad-zones/$id': typeof ApiV1AdZonesIdRoute
@@ -828,8 +907,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/blog': typeof BlogRoute
-  '/blog/$slug': typeof BlogSlugRoute
   '/about': typeof AboutRoute
   '/advertisers': typeof AdvertisersRoute
   '/auth': typeof AuthRoute
@@ -842,14 +919,20 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/email-preferences': typeof AuthenticatedEmailPreferencesRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/ad/loader.js': typeof AdLoaderDotjsRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/blog/how-to-advertise-your-business-on-trademall': typeof BlogHowToAdvertiseYourBusinessOnTrademallRoute
+  '/blog/how-to-create-your-first-trademall-ad-campaign': typeof BlogHowToCreateYourFirstTrademallAdCampaignRoute
+  '/blog/how-to-monetize-your-website-with-trademall': typeof BlogHowToMonetizeYourWebsiteWithTrademallRoute
   '/payment/confirm': typeof PaymentConfirmRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/policies/ad-placement': typeof PoliciesAdPlacementRoute
   '/policies/invalid-traffic': typeof PoliciesInvalidTrafficRoute
   '/policies/publisher-guidelines': typeof PoliciesPublisherGuidelinesRoute
   '/sitemap/xml': typeof SitemapXmlRoute
+  '/blog': typeof BlogIndexRoute
   '/policies': typeof PoliciesIndexRoute
   '/admin/ad-reports': typeof AuthenticatedAdminAdReportsRoute
   '/admin/ad-safety': typeof AuthenticatedAdminAdSafetyRoute
@@ -858,16 +941,18 @@ export interface FileRoutesByTo {
   '/admin/ads-txt': typeof AuthenticatedAdminAdsTxtRoute
   '/admin/advertisers': typeof AuthenticatedAdminAdvertisersRoute
   '/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
-  '/admin/email': typeof AuthenticatedAdminEmailRoute
   '/admin/api': typeof AuthenticatedAdminApiRoute
   '/admin/api-docs': typeof AuthenticatedAdminApiDocsRoute
+  '/admin/blog': typeof AuthenticatedAdminBlogRoute
   '/admin/campaigns': typeof AuthenticatedAdminCampaignsRoute
   '/admin/creatives': typeof AuthenticatedAdminCreativesRoute
+  '/admin/email': typeof AuthenticatedAdminEmailRoute
   '/admin/fraud': typeof AuthenticatedAdminFraudRoute
   '/admin/health': typeof AuthenticatedAdminHealthRoute
   '/admin/payouts': typeof AuthenticatedAdminPayoutsRoute
   '/admin/policies': typeof AuthenticatedAdminPoliciesRouteWithChildren
   '/admin/publishers': typeof AuthenticatedAdminPublishersRoute
+  '/admin/referrals': typeof AuthenticatedAdminReferralsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/transactions': typeof AuthenticatedAdminTransactionsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -877,6 +962,7 @@ export interface FileRoutesByTo {
   '/advertiser/analytics': typeof AuthenticatedAdvertiserAnalyticsRoute
   '/advertiser/api': typeof AuthenticatedAdvertiserApiRoute
   '/advertiser/creatives': typeof AuthenticatedAdvertiserCreativesRoute
+  '/advertiser/referrals': typeof AuthenticatedAdvertiserReferralsRoute
   '/advertiser/settings': typeof AuthenticatedAdvertiserSettingsRoute
   '/advertiser/transactions': typeof AuthenticatedAdvertiserTransactionsRoute
   '/advertiser/wallet': typeof AuthenticatedAdvertiserWalletRoute
@@ -887,25 +973,32 @@ export interface FileRoutesByTo {
   '/publisher/earnings': typeof AuthenticatedPublisherEarningsRoute
   '/publisher/get-started': typeof AuthenticatedPublisherGetStartedRoute
   '/publisher/payouts': typeof AuthenticatedPublisherPayoutsRoute
+  '/publisher/placements': typeof AuthenticatedPublisherPlacementsRouteWithChildren
   '/publisher/policies': typeof AuthenticatedPublisherPoliciesRoute
+  '/publisher/referrals': typeof AuthenticatedPublisherReferralsRoute
   '/publisher/sandbox': typeof AuthenticatedPublisherSandboxRoute
   '/publisher/settings': typeof AuthenticatedPublisherSettingsRoute
   '/api/config-check': typeof ApiInternalConfigCheckRoute
+  '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/public/ad': typeof ApiPublicAdRoute
   '/api/public/ad-report': typeof ApiPublicAdReportRoute
   '/api/public/click': typeof ApiPublicClickRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/impression': typeof ApiPublicImpressionRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
+  '/api/public/placements': typeof ApiPublicPlacementsRoute
   '/api/v1/analytics': typeof ApiV1AnalyticsRoute
   '/api/v1/pay': typeof ApiV1PayRoute
   '/api/v1/wallet': typeof ApiV1WalletRouteWithChildren
+  '/api/webhooks/resend': typeof ApiWebhooksResendRoute
+  '/api/worker/email-delivery': typeof ApiWorkerEmailDeliveryRoute
   '/api/worker/impression-flush': typeof ApiWorkerImpressionFlushRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/advertiser': typeof AuthenticatedAdvertiserIndexRoute
   '/publisher': typeof AuthenticatedPublisherIndexRoute
   '/admin/policies/content': typeof AuthenticatedAdminPoliciesContentRoute
   '/advertiser/campaigns/$campaignId': typeof AuthenticatedAdvertiserCampaignsCampaignIdRoute
+  '/publisher/placements/$websiteId': typeof AuthenticatedPublisherPlacementsWebsiteIdRoute
   '/publisher/websites/$websiteId': typeof AuthenticatedPublisherWebsitesWebsiteIdRoute
   '/api/public/pay/callback': typeof ApiPublicPayCallbackRoute
   '/api/v1/ad-zones/$id': typeof ApiV1AdZonesIdRoute
@@ -934,8 +1027,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/blog': typeof BlogRoute
-  '/blog/$slug': typeof BlogSlugRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/advertisers': typeof AdvertisersRoute
@@ -950,15 +1041,21 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/email-preferences': typeof AuthenticatedEmailPreferencesRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/publisher': typeof AuthenticatedPublisherRouteWithChildren
   '/ad/loader.js': typeof AdLoaderDotjsRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/blog/how-to-advertise-your-business-on-trademall': typeof BlogHowToAdvertiseYourBusinessOnTrademallRoute
+  '/blog/how-to-create-your-first-trademall-ad-campaign': typeof BlogHowToCreateYourFirstTrademallAdCampaignRoute
+  '/blog/how-to-monetize-your-website-with-trademall': typeof BlogHowToMonetizeYourWebsiteWithTrademallRoute
   '/payment/confirm': typeof PaymentConfirmRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/policies/ad-placement': typeof PoliciesAdPlacementRoute
   '/policies/invalid-traffic': typeof PoliciesInvalidTrafficRoute
   '/policies/publisher-guidelines': typeof PoliciesPublisherGuidelinesRoute
   '/sitemap/xml': typeof SitemapXmlRoute
+  '/blog/': typeof BlogIndexRoute
   '/policies/': typeof PoliciesIndexRoute
   '/_authenticated/admin/ad-reports': typeof AuthenticatedAdminAdReportsRoute
   '/_authenticated/admin/ad-safety': typeof AuthenticatedAdminAdSafetyRoute
@@ -967,17 +1064,18 @@ export interface FileRoutesById {
   '/_authenticated/admin/ads-txt': typeof AuthenticatedAdminAdsTxtRoute
   '/_authenticated/admin/advertisers': typeof AuthenticatedAdminAdvertisersRoute
   '/_authenticated/admin/analytics': typeof AuthenticatedAdminAnalyticsRoute
-  '/_authenticated/admin/email': typeof AuthenticatedAdminEmailRoute
-  '/_authenticated/email-preferences': typeof AuthenticatedEmailPreferencesRoute
   '/_authenticated/admin/api': typeof AuthenticatedAdminApiRoute
   '/_authenticated/admin/api-docs': typeof AuthenticatedAdminApiDocsRoute
+  '/_authenticated/admin/blog': typeof AuthenticatedAdminBlogRoute
   '/_authenticated/admin/campaigns': typeof AuthenticatedAdminCampaignsRoute
   '/_authenticated/admin/creatives': typeof AuthenticatedAdminCreativesRoute
+  '/_authenticated/admin/email': typeof AuthenticatedAdminEmailRoute
   '/_authenticated/admin/fraud': typeof AuthenticatedAdminFraudRoute
   '/_authenticated/admin/health': typeof AuthenticatedAdminHealthRoute
   '/_authenticated/admin/payouts': typeof AuthenticatedAdminPayoutsRoute
   '/_authenticated/admin/policies': typeof AuthenticatedAdminPoliciesRouteWithChildren
   '/_authenticated/admin/publishers': typeof AuthenticatedAdminPublishersRoute
+  '/_authenticated/admin/referrals': typeof AuthenticatedAdminReferralsRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/transactions': typeof AuthenticatedAdminTransactionsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -987,6 +1085,7 @@ export interface FileRoutesById {
   '/_authenticated/advertiser/analytics': typeof AuthenticatedAdvertiserAnalyticsRoute
   '/_authenticated/advertiser/api': typeof AuthenticatedAdvertiserApiRoute
   '/_authenticated/advertiser/creatives': typeof AuthenticatedAdvertiserCreativesRoute
+  '/_authenticated/advertiser/referrals': typeof AuthenticatedAdvertiserReferralsRoute
   '/_authenticated/advertiser/settings': typeof AuthenticatedAdvertiserSettingsRoute
   '/_authenticated/advertiser/transactions': typeof AuthenticatedAdvertiserTransactionsRoute
   '/_authenticated/advertiser/wallet': typeof AuthenticatedAdvertiserWalletRoute
@@ -997,25 +1096,32 @@ export interface FileRoutesById {
   '/_authenticated/publisher/earnings': typeof AuthenticatedPublisherEarningsRoute
   '/_authenticated/publisher/get-started': typeof AuthenticatedPublisherGetStartedRoute
   '/_authenticated/publisher/payouts': typeof AuthenticatedPublisherPayoutsRoute
+  '/_authenticated/publisher/placements': typeof AuthenticatedPublisherPlacementsRouteWithChildren
   '/_authenticated/publisher/policies': typeof AuthenticatedPublisherPoliciesRoute
+  '/_authenticated/publisher/referrals': typeof AuthenticatedPublisherReferralsRoute
   '/_authenticated/publisher/sandbox': typeof AuthenticatedPublisherSandboxRoute
   '/_authenticated/publisher/settings': typeof AuthenticatedPublisherSettingsRoute
   '/api/_internal/config-check': typeof ApiInternalConfigCheckRoute
+  '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/public/ad': typeof ApiPublicAdRoute
   '/api/public/ad-report': typeof ApiPublicAdReportRoute
   '/api/public/click': typeof ApiPublicClickRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/impression': typeof ApiPublicImpressionRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
+  '/api/public/placements': typeof ApiPublicPlacementsRoute
   '/api/v1/analytics': typeof ApiV1AnalyticsRoute
   '/api/v1/pay': typeof ApiV1PayRoute
   '/api/v1/wallet': typeof ApiV1WalletRouteWithChildren
+  '/api/webhooks/resend': typeof ApiWebhooksResendRoute
+  '/api/worker/email-delivery': typeof ApiWorkerEmailDeliveryRoute
   '/api/worker/impression-flush': typeof ApiWorkerImpressionFlushRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/advertiser/': typeof AuthenticatedAdvertiserIndexRoute
   '/_authenticated/publisher/': typeof AuthenticatedPublisherIndexRoute
   '/_authenticated/admin/policies/content': typeof AuthenticatedAdminPoliciesContentRoute
   '/_authenticated/advertiser/campaigns/$campaignId': typeof AuthenticatedAdvertiserCampaignsCampaignIdRoute
+  '/_authenticated/publisher/placements/$websiteId': typeof AuthenticatedPublisherPlacementsWebsiteIdRoute
   '/_authenticated/publisher/websites/$websiteId': typeof AuthenticatedPublisherWebsitesWebsiteIdRoute
   '/api/public/pay/callback': typeof ApiPublicPayCallbackRoute
   '/api/v1/ad-zones/$id': typeof ApiV1AdZonesIdRoute
@@ -1058,15 +1164,21 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account'
     | '/admin'
+    | '/email-preferences'
     | '/onboarding'
     | '/publisher'
     | '/ad/loader.js'
+    | '/blog/$slug'
+    | '/blog/how-to-advertise-your-business-on-trademall'
+    | '/blog/how-to-create-your-first-trademall-ad-campaign'
+    | '/blog/how-to-monetize-your-website-with-trademall'
     | '/payment/confirm'
     | '/policies/$slug'
     | '/policies/ad-placement'
     | '/policies/invalid-traffic'
     | '/policies/publisher-guidelines'
     | '/sitemap/xml'
+    | '/blog/'
     | '/policies/'
     | '/admin/ad-reports'
     | '/admin/ad-safety'
@@ -1077,13 +1189,16 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/api'
     | '/admin/api-docs'
+    | '/admin/blog'
     | '/admin/campaigns'
     | '/admin/creatives'
+    | '/admin/email'
     | '/admin/fraud'
     | '/admin/health'
     | '/admin/payouts'
     | '/admin/policies'
     | '/admin/publishers'
+    | '/admin/referrals'
     | '/admin/settings'
     | '/admin/transactions'
     | '/admin/users'
@@ -1093,6 +1208,7 @@ export interface FileRouteTypes {
     | '/advertiser/analytics'
     | '/advertiser/api'
     | '/advertiser/creatives'
+    | '/advertiser/referrals'
     | '/advertiser/settings'
     | '/advertiser/transactions'
     | '/advertiser/wallet'
@@ -1103,25 +1219,32 @@ export interface FileRouteTypes {
     | '/publisher/earnings'
     | '/publisher/get-started'
     | '/publisher/payouts'
+    | '/publisher/placements'
     | '/publisher/policies'
+    | '/publisher/referrals'
     | '/publisher/sandbox'
     | '/publisher/settings'
     | '/api/config-check'
+    | '/api/email/unsubscribe'
     | '/api/public/ad'
     | '/api/public/ad-report'
     | '/api/public/click'
     | '/api/public/health'
     | '/api/public/impression'
     | '/api/public/openapi.json'
+    | '/api/public/placements'
     | '/api/v1/analytics'
     | '/api/v1/pay'
     | '/api/v1/wallet'
+    | '/api/webhooks/resend'
+    | '/api/worker/email-delivery'
     | '/api/worker/impression-flush'
     | '/admin/'
     | '/advertiser/'
     | '/publisher/'
     | '/admin/policies/content'
     | '/advertiser/campaigns/$campaignId'
+    | '/publisher/placements/$websiteId'
     | '/publisher/websites/$websiteId'
     | '/api/public/pay/callback'
     | '/api/v1/ad-zones/$id'
@@ -1161,14 +1284,20 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/account'
+    | '/email-preferences'
     | '/onboarding'
     | '/ad/loader.js'
+    | '/blog/$slug'
+    | '/blog/how-to-advertise-your-business-on-trademall'
+    | '/blog/how-to-create-your-first-trademall-ad-campaign'
+    | '/blog/how-to-monetize-your-website-with-trademall'
     | '/payment/confirm'
     | '/policies/$slug'
     | '/policies/ad-placement'
     | '/policies/invalid-traffic'
     | '/policies/publisher-guidelines'
     | '/sitemap/xml'
+    | '/blog'
     | '/policies'
     | '/admin/ad-reports'
     | '/admin/ad-safety'
@@ -1179,13 +1308,16 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/api'
     | '/admin/api-docs'
+    | '/admin/blog'
     | '/admin/campaigns'
     | '/admin/creatives'
+    | '/admin/email'
     | '/admin/fraud'
     | '/admin/health'
     | '/admin/payouts'
     | '/admin/policies'
     | '/admin/publishers'
+    | '/admin/referrals'
     | '/admin/settings'
     | '/admin/transactions'
     | '/admin/users'
@@ -1195,6 +1327,7 @@ export interface FileRouteTypes {
     | '/advertiser/analytics'
     | '/advertiser/api'
     | '/advertiser/creatives'
+    | '/advertiser/referrals'
     | '/advertiser/settings'
     | '/advertiser/transactions'
     | '/advertiser/wallet'
@@ -1205,25 +1338,32 @@ export interface FileRouteTypes {
     | '/publisher/earnings'
     | '/publisher/get-started'
     | '/publisher/payouts'
+    | '/publisher/placements'
     | '/publisher/policies'
+    | '/publisher/referrals'
     | '/publisher/sandbox'
     | '/publisher/settings'
     | '/api/config-check'
+    | '/api/email/unsubscribe'
     | '/api/public/ad'
     | '/api/public/ad-report'
     | '/api/public/click'
     | '/api/public/health'
     | '/api/public/impression'
     | '/api/public/openapi.json'
+    | '/api/public/placements'
     | '/api/v1/analytics'
     | '/api/v1/pay'
     | '/api/v1/wallet'
+    | '/api/webhooks/resend'
+    | '/api/worker/email-delivery'
     | '/api/worker/impression-flush'
     | '/admin'
     | '/advertiser'
     | '/publisher'
     | '/admin/policies/content'
     | '/advertiser/campaigns/$campaignId'
+    | '/publisher/placements/$websiteId'
     | '/publisher/websites/$websiteId'
     | '/api/public/pay/callback'
     | '/api/v1/ad-zones/$id'
@@ -1265,15 +1405,21 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/admin'
+    | '/_authenticated/email-preferences'
     | '/_authenticated/onboarding'
     | '/_authenticated/publisher'
     | '/ad/loader.js'
+    | '/blog/$slug'
+    | '/blog/how-to-advertise-your-business-on-trademall'
+    | '/blog/how-to-create-your-first-trademall-ad-campaign'
+    | '/blog/how-to-monetize-your-website-with-trademall'
     | '/payment/confirm'
     | '/policies/$slug'
     | '/policies/ad-placement'
     | '/policies/invalid-traffic'
     | '/policies/publisher-guidelines'
     | '/sitemap/xml'
+    | '/blog/'
     | '/policies/'
     | '/_authenticated/admin/ad-reports'
     | '/_authenticated/admin/ad-safety'
@@ -1284,13 +1430,16 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/analytics'
     | '/_authenticated/admin/api'
     | '/_authenticated/admin/api-docs'
+    | '/_authenticated/admin/blog'
     | '/_authenticated/admin/campaigns'
     | '/_authenticated/admin/creatives'
+    | '/_authenticated/admin/email'
     | '/_authenticated/admin/fraud'
     | '/_authenticated/admin/health'
     | '/_authenticated/admin/payouts'
     | '/_authenticated/admin/policies'
     | '/_authenticated/admin/publishers'
+    | '/_authenticated/admin/referrals'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/transactions'
     | '/_authenticated/admin/users'
@@ -1300,6 +1449,7 @@ export interface FileRouteTypes {
     | '/_authenticated/advertiser/analytics'
     | '/_authenticated/advertiser/api'
     | '/_authenticated/advertiser/creatives'
+    | '/_authenticated/advertiser/referrals'
     | '/_authenticated/advertiser/settings'
     | '/_authenticated/advertiser/transactions'
     | '/_authenticated/advertiser/wallet'
@@ -1310,25 +1460,32 @@ export interface FileRouteTypes {
     | '/_authenticated/publisher/earnings'
     | '/_authenticated/publisher/get-started'
     | '/_authenticated/publisher/payouts'
+    | '/_authenticated/publisher/placements'
     | '/_authenticated/publisher/policies'
+    | '/_authenticated/publisher/referrals'
     | '/_authenticated/publisher/sandbox'
     | '/_authenticated/publisher/settings'
     | '/api/_internal/config-check'
+    | '/api/email/unsubscribe'
     | '/api/public/ad'
     | '/api/public/ad-report'
     | '/api/public/click'
     | '/api/public/health'
     | '/api/public/impression'
     | '/api/public/openapi.json'
+    | '/api/public/placements'
     | '/api/v1/analytics'
     | '/api/v1/pay'
     | '/api/v1/wallet'
+    | '/api/webhooks/resend'
+    | '/api/worker/email-delivery'
     | '/api/worker/impression-flush'
     | '/_authenticated/admin/'
     | '/_authenticated/advertiser/'
     | '/_authenticated/publisher/'
     | '/_authenticated/admin/policies/content'
     | '/_authenticated/advertiser/campaigns/$campaignId'
+    | '/_authenticated/publisher/placements/$websiteId'
     | '/_authenticated/publisher/websites/$websiteId'
     | '/api/public/pay/callback'
     | '/api/v1/ad-zones/$id'
@@ -1357,8 +1514,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  BlogRoute: typeof BlogRoute
-  BlogSlugRoute: typeof BlogSlugRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AdvertisersRoute: typeof AdvertisersRoute
@@ -1372,27 +1527,33 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   AdLoaderDotjsRoute: typeof AdLoaderDotjsRoute
+  BlogSlugRoute: typeof BlogSlugRoute
+  BlogHowToAdvertiseYourBusinessOnTrademallRoute: typeof BlogHowToAdvertiseYourBusinessOnTrademallRoute
+  BlogHowToCreateYourFirstTrademallAdCampaignRoute: typeof BlogHowToCreateYourFirstTrademallAdCampaignRoute
+  BlogHowToMonetizeYourWebsiteWithTrademallRoute: typeof BlogHowToMonetizeYourWebsiteWithTrademallRoute
   PaymentConfirmRoute: typeof PaymentConfirmRoute
   PoliciesSlugRoute: typeof PoliciesSlugRoute
   PoliciesAdPlacementRoute: typeof PoliciesAdPlacementRoute
   PoliciesInvalidTrafficRoute: typeof PoliciesInvalidTrafficRoute
   PoliciesPublisherGuidelinesRoute: typeof PoliciesPublisherGuidelinesRoute
   SitemapXmlRoute: typeof SitemapXmlRoute
+  BlogIndexRoute: typeof BlogIndexRoute
   PoliciesIndexRoute: typeof PoliciesIndexRoute
   ApiInternalConfigCheckRoute: typeof ApiInternalConfigCheckRoute
+  ApiEmailUnsubscribeRoute: typeof ApiEmailUnsubscribeRoute
   ApiPublicAdRoute: typeof ApiPublicAdRoute
   ApiPublicAdReportRoute: typeof ApiPublicAdReportRoute
   ApiPublicClickRoute: typeof ApiPublicClickRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicImpressionRoute: typeof ApiPublicImpressionRoute
   ApiPublicOpenapiDotjsonRoute: typeof ApiPublicOpenapiDotjsonRoute
+  ApiPublicPlacementsRoute: typeof ApiPublicPlacementsRoute
   ApiV1AnalyticsRoute: typeof ApiV1AnalyticsRoute
   ApiV1PayRoute: typeof ApiV1PayRoute
   ApiV1WalletRoute: typeof ApiV1WalletRouteWithChildren
-  ApiWorkerImpressionFlushRoute: typeof ApiWorkerImpressionFlushRoute
-  ApiWorkerEmailDeliveryRoute: typeof ApiWorkerEmailDeliveryRoute
   ApiWebhooksResendRoute: typeof ApiWebhooksResendRoute
-  ApiEmailUnsubscribeRoute: typeof ApiEmailUnsubscribeRoute
+  ApiWorkerEmailDeliveryRoute: typeof ApiWorkerEmailDeliveryRoute
+  ApiWorkerImpressionFlushRoute: typeof ApiWorkerImpressionFlushRoute
   ApiPublicPayCallbackRoute: typeof ApiPublicPayCallbackRoute
   ApiV1AdZonesIdRoute: typeof ApiV1AdZonesIdRoute
   ApiV1AdsIdRoute: typeof ApiV1AdsIdRoute
@@ -1518,6 +1679,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/email-preferences': {
+      id: '/_authenticated/email-preferences'
+      path: '/email-preferences'
+      fullPath: '/email-preferences'
+      preLoaderRoute: typeof AuthenticatedEmailPreferencesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
       path: '/onboarding'
@@ -1537,6 +1705,41 @@ declare module '@tanstack/react-router' {
       path: '/ad/loader.js'
       fullPath: '/ad/loader.js'
       preLoaderRoute: typeof AdLoaderDotjsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/how-to-advertise-your-business-on-trademall': {
+      id: '/blog/how-to-advertise-your-business-on-trademall'
+      path: '/blog/how-to-advertise-your-business-on-trademall'
+      fullPath: '/blog/how-to-advertise-your-business-on-trademall'
+      preLoaderRoute: typeof BlogHowToAdvertiseYourBusinessOnTrademallRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/how-to-create-your-first-trademall-ad-campaign': {
+      id: '/blog/how-to-create-your-first-trademall-ad-campaign'
+      path: '/blog/how-to-create-your-first-trademall-ad-campaign'
+      fullPath: '/blog/how-to-create-your-first-trademall-ad-campaign'
+      preLoaderRoute: typeof BlogHowToCreateYourFirstTrademallAdCampaignRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/how-to-monetize-your-website-with-trademall': {
+      id: '/blog/how-to-monetize-your-website-with-trademall'
+      path: '/blog/how-to-monetize-your-website-with-trademall'
+      fullPath: '/blog/how-to-monetize-your-website-with-trademall'
+      preLoaderRoute: typeof BlogHowToMonetizeYourWebsiteWithTrademallRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/payment/confirm': {
@@ -1658,6 +1861,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminApiDocsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/blog': {
+      id: '/_authenticated/admin/blog'
+      path: '/blog'
+      fullPath: '/admin/blog'
+      preLoaderRoute: typeof AuthenticatedAdminBlogRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/campaigns': {
       id: '/_authenticated/admin/campaigns'
       path: '/campaigns'
@@ -1670,6 +1880,13 @@ declare module '@tanstack/react-router' {
       path: '/creatives'
       fullPath: '/admin/creatives'
       preLoaderRoute: typeof AuthenticatedAdminCreativesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/email': {
+      id: '/_authenticated/admin/email'
+      path: '/email'
+      fullPath: '/admin/email'
+      preLoaderRoute: typeof AuthenticatedAdminEmailRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/fraud': {
@@ -1705,6 +1922,13 @@ declare module '@tanstack/react-router' {
       path: '/publishers'
       fullPath: '/admin/publishers'
       preLoaderRoute: typeof AuthenticatedAdminPublishersRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/referrals': {
+      id: '/_authenticated/admin/referrals'
+      path: '/referrals'
+      fullPath: '/admin/referrals'
+      preLoaderRoute: typeof AuthenticatedAdminReferralsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/settings': {
@@ -1775,6 +1999,13 @@ declare module '@tanstack/react-router' {
       path: '/advertiser/creatives'
       fullPath: '/advertiser/creatives'
       preLoaderRoute: typeof AuthenticatedAdvertiserCreativesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/advertiser/referrals': {
+      id: '/_authenticated/advertiser/referrals'
+      path: '/advertiser/referrals'
+      fullPath: '/advertiser/referrals'
+      preLoaderRoute: typeof AuthenticatedAdvertiserReferralsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/advertiser/settings': {
@@ -1854,11 +2085,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPublisherPayoutsRouteImport
       parentRoute: typeof AuthenticatedPublisherRoute
     }
+    '/_authenticated/publisher/placements': {
+      id: '/_authenticated/publisher/placements'
+      path: '/placements'
+      fullPath: '/publisher/placements'
+      preLoaderRoute: typeof AuthenticatedPublisherPlacementsRouteImport
+      parentRoute: typeof AuthenticatedPublisherRoute
+    }
     '/_authenticated/publisher/policies': {
       id: '/_authenticated/publisher/policies'
       path: '/policies'
       fullPath: '/publisher/policies'
       preLoaderRoute: typeof AuthenticatedPublisherPoliciesRouteImport
+      parentRoute: typeof AuthenticatedPublisherRoute
+    }
+    '/_authenticated/publisher/referrals': {
+      id: '/_authenticated/publisher/referrals'
+      path: '/referrals'
+      fullPath: '/publisher/referrals'
+      preLoaderRoute: typeof AuthenticatedPublisherReferralsRouteImport
       parentRoute: typeof AuthenticatedPublisherRoute
     }
     '/_authenticated/publisher/sandbox': {
@@ -1880,6 +2125,13 @@ declare module '@tanstack/react-router' {
       path: '/api/config-check'
       fullPath: '/api/config-check'
       preLoaderRoute: typeof ApiInternalConfigCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/email/unsubscribe': {
+      id: '/api/email/unsubscribe'
+      path: '/api/email/unsubscribe'
+      fullPath: '/api/email/unsubscribe'
+      preLoaderRoute: typeof ApiEmailUnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/ad': {
@@ -1924,6 +2176,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOpenapiDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/placements': {
+      id: '/api/public/placements'
+      path: '/api/public/placements'
+      fullPath: '/api/public/placements'
+      preLoaderRoute: typeof ApiPublicPlacementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/analytics': {
       id: '/api/v1/analytics'
       path: '/api/v1/analytics'
@@ -1943,6 +2202,20 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/wallet'
       fullPath: '/api/v1/wallet'
       preLoaderRoute: typeof ApiV1WalletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/resend': {
+      id: '/api/webhooks/resend'
+      path: '/api/webhooks/resend'
+      fullPath: '/api/webhooks/resend'
+      preLoaderRoute: typeof ApiWebhooksResendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/worker/email-delivery': {
+      id: '/api/worker/email-delivery'
+      path: '/api/worker/email-delivery'
+      fullPath: '/api/worker/email-delivery'
+      preLoaderRoute: typeof ApiWorkerEmailDeliveryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/worker/impression-flush': {
@@ -1972,6 +2245,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/advertiser/campaigns/$campaignId'
       preLoaderRoute: typeof AuthenticatedAdvertiserCampaignsCampaignIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/publisher/placements/$websiteId': {
+      id: '/_authenticated/publisher/placements/$websiteId'
+      path: '/$websiteId'
+      fullPath: '/publisher/placements/$websiteId'
+      preLoaderRoute: typeof AuthenticatedPublisherPlacementsWebsiteIdRouteImport
+      parentRoute: typeof AuthenticatedPublisherPlacementsRoute
     }
     '/_authenticated/publisher/websites/': {
       id: '/_authenticated/publisher/websites/'
@@ -2160,17 +2440,18 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAdsTxtRoute: typeof AuthenticatedAdminAdsTxtRoute
   AuthenticatedAdminAdvertisersRoute: typeof AuthenticatedAdminAdvertisersRoute
   AuthenticatedAdminAnalyticsRoute: typeof AuthenticatedAdminAnalyticsRoute
-  AuthenticatedAdminEmailRoute: typeof AuthenticatedAdminEmailRoute
   AuthenticatedAdminApiRoute: typeof AuthenticatedAdminApiRoute
   AuthenticatedAdminApiDocsRoute: typeof AuthenticatedAdminApiDocsRoute
   AuthenticatedAdminBlogRoute: typeof AuthenticatedAdminBlogRoute
   AuthenticatedAdminCampaignsRoute: typeof AuthenticatedAdminCampaignsRoute
   AuthenticatedAdminCreativesRoute: typeof AuthenticatedAdminCreativesRoute
+  AuthenticatedAdminEmailRoute: typeof AuthenticatedAdminEmailRoute
   AuthenticatedAdminFraudRoute: typeof AuthenticatedAdminFraudRoute
   AuthenticatedAdminHealthRoute: typeof AuthenticatedAdminHealthRoute
   AuthenticatedAdminPayoutsRoute: typeof AuthenticatedAdminPayoutsRoute
   AuthenticatedAdminPoliciesRoute: typeof AuthenticatedAdminPoliciesRouteWithChildren
   AuthenticatedAdminPublishersRoute: typeof AuthenticatedAdminPublishersRoute
+  AuthenticatedAdminReferralsRoute: typeof AuthenticatedAdminReferralsRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminTransactionsRoute: typeof AuthenticatedAdminTransactionsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
@@ -2187,17 +2468,18 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAdsTxtRoute: AuthenticatedAdminAdsTxtRoute,
   AuthenticatedAdminAdvertisersRoute: AuthenticatedAdminAdvertisersRoute,
   AuthenticatedAdminAnalyticsRoute: AuthenticatedAdminAnalyticsRoute,
-  AuthenticatedAdminEmailRoute: AuthenticatedAdminEmailRoute,
   AuthenticatedAdminApiRoute: AuthenticatedAdminApiRoute,
   AuthenticatedAdminApiDocsRoute: AuthenticatedAdminApiDocsRoute,
   AuthenticatedAdminBlogRoute: AuthenticatedAdminBlogRoute,
   AuthenticatedAdminCampaignsRoute: AuthenticatedAdminCampaignsRoute,
   AuthenticatedAdminCreativesRoute: AuthenticatedAdminCreativesRoute,
+  AuthenticatedAdminEmailRoute: AuthenticatedAdminEmailRoute,
   AuthenticatedAdminFraudRoute: AuthenticatedAdminFraudRoute,
   AuthenticatedAdminHealthRoute: AuthenticatedAdminHealthRoute,
   AuthenticatedAdminPayoutsRoute: AuthenticatedAdminPayoutsRoute,
   AuthenticatedAdminPoliciesRoute: AuthenticatedAdminPoliciesRouteWithChildren,
   AuthenticatedAdminPublishersRoute: AuthenticatedAdminPublishersRoute,
+  AuthenticatedAdminReferralsRoute: AuthenticatedAdminReferralsRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminTransactionsRoute: AuthenticatedAdminTransactionsRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
@@ -2209,6 +2491,21 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
 const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
+interface AuthenticatedPublisherPlacementsRouteChildren {
+  AuthenticatedPublisherPlacementsWebsiteIdRoute: typeof AuthenticatedPublisherPlacementsWebsiteIdRoute
+}
+
+const AuthenticatedPublisherPlacementsRouteChildren: AuthenticatedPublisherPlacementsRouteChildren =
+  {
+    AuthenticatedPublisherPlacementsWebsiteIdRoute:
+      AuthenticatedPublisherPlacementsWebsiteIdRoute,
+  }
+
+const AuthenticatedPublisherPlacementsRouteWithChildren =
+  AuthenticatedPublisherPlacementsRoute._addFileChildren(
+    AuthenticatedPublisherPlacementsRouteChildren,
+  )
+
 interface AuthenticatedPublisherRouteChildren {
   AuthenticatedPublisherAdPreviewRoute: typeof AuthenticatedPublisherAdPreviewRoute
   AuthenticatedPublisherAdZonesRoute: typeof AuthenticatedPublisherAdZonesRoute
@@ -2217,7 +2514,9 @@ interface AuthenticatedPublisherRouteChildren {
   AuthenticatedPublisherEarningsRoute: typeof AuthenticatedPublisherEarningsRoute
   AuthenticatedPublisherGetStartedRoute: typeof AuthenticatedPublisherGetStartedRoute
   AuthenticatedPublisherPayoutsRoute: typeof AuthenticatedPublisherPayoutsRoute
+  AuthenticatedPublisherPlacementsRoute: typeof AuthenticatedPublisherPlacementsRouteWithChildren
   AuthenticatedPublisherPoliciesRoute: typeof AuthenticatedPublisherPoliciesRoute
+  AuthenticatedPublisherReferralsRoute: typeof AuthenticatedPublisherReferralsRoute
   AuthenticatedPublisherSandboxRoute: typeof AuthenticatedPublisherSandboxRoute
   AuthenticatedPublisherSettingsRoute: typeof AuthenticatedPublisherSettingsRoute
   AuthenticatedPublisherIndexRoute: typeof AuthenticatedPublisherIndexRoute
@@ -2235,7 +2534,10 @@ const AuthenticatedPublisherRouteChildren: AuthenticatedPublisherRouteChildren =
     AuthenticatedPublisherGetStartedRoute:
       AuthenticatedPublisherGetStartedRoute,
     AuthenticatedPublisherPayoutsRoute: AuthenticatedPublisherPayoutsRoute,
+    AuthenticatedPublisherPlacementsRoute:
+      AuthenticatedPublisherPlacementsRouteWithChildren,
     AuthenticatedPublisherPoliciesRoute: AuthenticatedPublisherPoliciesRoute,
+    AuthenticatedPublisherReferralsRoute: AuthenticatedPublisherReferralsRoute,
     AuthenticatedPublisherSandboxRoute: AuthenticatedPublisherSandboxRoute,
     AuthenticatedPublisherSettingsRoute: AuthenticatedPublisherSettingsRoute,
     AuthenticatedPublisherIndexRoute: AuthenticatedPublisherIndexRoute,
@@ -2251,15 +2553,16 @@ const AuthenticatedPublisherRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedEmailPreferencesRoute: typeof AuthenticatedEmailPreferencesRoute
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedEmailPreferencesRoute: typeof AuthenticatedEmailPreferencesRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedPublisherRoute: typeof AuthenticatedPublisherRouteWithChildren
   AuthenticatedAdvertiserAdvertisementsRoute: typeof AuthenticatedAdvertiserAdvertisementsRoute
   AuthenticatedAdvertiserAnalyticsRoute: typeof AuthenticatedAdvertiserAnalyticsRoute
   AuthenticatedAdvertiserApiRoute: typeof AuthenticatedAdvertiserApiRoute
   AuthenticatedAdvertiserCreativesRoute: typeof AuthenticatedAdvertiserCreativesRoute
+  AuthenticatedAdvertiserReferralsRoute: typeof AuthenticatedAdvertiserReferralsRoute
   AuthenticatedAdvertiserSettingsRoute: typeof AuthenticatedAdvertiserSettingsRoute
   AuthenticatedAdvertiserTransactionsRoute: typeof AuthenticatedAdvertiserTransactionsRoute
   AuthenticatedAdvertiserWalletRoute: typeof AuthenticatedAdvertiserWalletRoute
@@ -2269,9 +2572,9 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedEmailPreferencesRoute: AuthenticatedEmailPreferencesRoute,
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedEmailPreferencesRoute: AuthenticatedEmailPreferencesRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedPublisherRoute: AuthenticatedPublisherRouteWithChildren,
   AuthenticatedAdvertiserAdvertisementsRoute:
@@ -2279,6 +2582,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdvertiserAnalyticsRoute: AuthenticatedAdvertiserAnalyticsRoute,
   AuthenticatedAdvertiserApiRoute: AuthenticatedAdvertiserApiRoute,
   AuthenticatedAdvertiserCreativesRoute: AuthenticatedAdvertiserCreativesRoute,
+  AuthenticatedAdvertiserReferralsRoute: AuthenticatedAdvertiserReferralsRoute,
   AuthenticatedAdvertiserSettingsRoute: AuthenticatedAdvertiserSettingsRoute,
   AuthenticatedAdvertiserTransactionsRoute:
     AuthenticatedAdvertiserTransactionsRoute,
@@ -2334,8 +2638,6 @@ const ApiV1WebsitesIdRouteWithChildren = ApiV1WebsitesIdRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  BlogRoute: BlogRoute,
-  BlogSlugRoute: BlogSlugRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AdvertisersRoute: AdvertisersRoute,
@@ -2349,27 +2651,36 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   AdLoaderDotjsRoute: AdLoaderDotjsRoute,
+  BlogSlugRoute: BlogSlugRoute,
+  BlogHowToAdvertiseYourBusinessOnTrademallRoute:
+    BlogHowToAdvertiseYourBusinessOnTrademallRoute,
+  BlogHowToCreateYourFirstTrademallAdCampaignRoute:
+    BlogHowToCreateYourFirstTrademallAdCampaignRoute,
+  BlogHowToMonetizeYourWebsiteWithTrademallRoute:
+    BlogHowToMonetizeYourWebsiteWithTrademallRoute,
   PaymentConfirmRoute: PaymentConfirmRoute,
   PoliciesSlugRoute: PoliciesSlugRoute,
   PoliciesAdPlacementRoute: PoliciesAdPlacementRoute,
   PoliciesInvalidTrafficRoute: PoliciesInvalidTrafficRoute,
   PoliciesPublisherGuidelinesRoute: PoliciesPublisherGuidelinesRoute,
   SitemapXmlRoute: SitemapXmlRoute,
+  BlogIndexRoute: BlogIndexRoute,
   PoliciesIndexRoute: PoliciesIndexRoute,
   ApiInternalConfigCheckRoute: ApiInternalConfigCheckRoute,
+  ApiEmailUnsubscribeRoute: ApiEmailUnsubscribeRoute,
   ApiPublicAdRoute: ApiPublicAdRoute,
   ApiPublicAdReportRoute: ApiPublicAdReportRoute,
   ApiPublicClickRoute: ApiPublicClickRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicImpressionRoute: ApiPublicImpressionRoute,
   ApiPublicOpenapiDotjsonRoute: ApiPublicOpenapiDotjsonRoute,
+  ApiPublicPlacementsRoute: ApiPublicPlacementsRoute,
   ApiV1AnalyticsRoute: ApiV1AnalyticsRoute,
   ApiV1PayRoute: ApiV1PayRoute,
   ApiV1WalletRoute: ApiV1WalletRouteWithChildren,
-  ApiWorkerImpressionFlushRoute: ApiWorkerImpressionFlushRoute,
-  ApiWorkerEmailDeliveryRoute: ApiWorkerEmailDeliveryRoute,
   ApiWebhooksResendRoute: ApiWebhooksResendRoute,
-  ApiEmailUnsubscribeRoute: ApiEmailUnsubscribeRoute,
+  ApiWorkerEmailDeliveryRoute: ApiWorkerEmailDeliveryRoute,
+  ApiWorkerImpressionFlushRoute: ApiWorkerImpressionFlushRoute,
   ApiPublicPayCallbackRoute: ApiPublicPayCallbackRoute,
   ApiV1AdZonesIdRoute: ApiV1AdZonesIdRoute,
   ApiV1AdsIdRoute: ApiV1AdsIdRoute,

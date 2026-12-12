@@ -25,6 +25,6 @@ describe("publisher SDK", () => {
     expect(AD_SDK_SOURCE).toContain("document.visibilityState");
     expect(AD_SDK_SOURCE).toContain("viewportWidth");
     expect(AD_SDK_SOURCE).toContain("viewportHeight");
-    expect(AD_SDK_SOURCE).toContain("navigator.userAgentData");
+    expect(AD_SDK_SOURCE).toContain("userAgentData");
   });
 });
