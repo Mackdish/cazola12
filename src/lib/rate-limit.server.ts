@@ -31,6 +31,7 @@ const DEFAULT_LIMITS: Record<string, RateLimitConfig> = {
   ad_request: { key: "ad:request", action: "ad_request", limit: 200, windowSeconds: 60 },
   impression: { key: "impression", action: "impression", limit: 200, windowSeconds: 60 },
   click: { key: "click", action: "click", limit: 30, windowSeconds: 60 },
+  ad_report: { key: "ad:report", action: "ad_report", limit: 10, windowSeconds: 3600 },
   login: { key: "auth:login", action: "login", limit: 10, windowSeconds: 300 },
   registration: { key: "auth:register", action: "registration", limit: 5, windowSeconds: 3600 },
   verification: {

@@ -9,7 +9,7 @@ What this covers: a map of every major component in the TradeMall ad server, how
 | Publisher SDK | Injects ad slots into publisher pages, calls `/api/public/ad`, fires impression/click beacons | `src/lib/ad-sdk-source.ts` |
 | Ad server | Validates zone, loads candidates, runs auction, selects winner, returns creative + HMAC token | `src/lib/ad-serving.server.ts` |
 | Bidding/selection | Pure eligibility + scoring logic, no DB access | `src/lib/ad-serving-domain.ts` |
-| Billing RPC | Atomic charge event: validates campaign/ad status, budget, wallet, inserts spend rows | `supabase/migrations/20260825200000_fix_charge_campaign_event_rpc.sql` |
+| Billing RPC | Atomic charge event: validates campaign/ad/inventory status, budget, wallet, inserts spend rows | `supabase/migrations/20261212090000_lock_down_serving_writes_and_billing.sql` |
 | Billing caller | Thin wrapper that invokes the RPC and pauses campaign on budget exhaustion | `src/lib/billing-charge.server.ts` |
 | Fraud detection | Evaluates impression/click signals for bot patterns, rapid-fire, IP repeat offenders | `src/lib/fraud-detection.server.ts` |
 | Admin approval | Admin reviews pending campaigns/ads, transitions status machine | `src/lib/advertiser-service.server.ts` |
@@ -41,7 +41,7 @@ The following traces a single ad request from the publisher's page through to bi
    - `campaigns.status IN ('active', 'approved')`
    - `ads.media_asset_id IS NOT NULL`
    - Format match if zone is not responsive
-   - Limit 50 rows
+   - Paged in batches of 100, up to 300 rows (newest first)
 6. `fundedOrganizationIds()` (`src/lib/billing-charge.server.ts:79-94`) filters out campaigns whose advertiser wallet has `balance_amount <= 0`. On DB failure, it falls back to serving all (delivery over pacing).
 7. `selectAd(fundedCandidates, zone, { now, signals })` (`src/lib/ad-serving-domain.ts:194-209`) runs demand-side eligibility (`candidateIsEligible`, line 133), scores each candidate (`scoreCandidate`, line 176), sorts by score descending, and breaks ties by `adId.localeCompare`.
 8. `creativeUrl(winner.mediaAssetId)` (`src/lib/ad-serving.server.ts:185-228`) fetches the media asset from Supabase Storage, generates a signed URL with 30-minute TTL, and caches it in `CREATIVE_CACHE`.
@@ -55,7 +55,7 @@ The following traces a single ad request from the publisher's page through to bi
 
 ## Timeout and Fallback (Current Behavior)
 
-`serveAd()` is wrapped in a 200ms `Promise.race` timeout (`src/lib/ad-serving.server.ts:258-355`). The inner `serveAdInner()` does the actual work. If it times out or throws, the outer `serveAd()` catches the error and attempts to serve a house ad from the `house_ads` table (`src/lib/ad-serving.server.ts:365-393`). House ads are never billed (`chargeAdEvent` is never called for them) and are logged with `fill_type: 'house_ad'`. If no house ad exists, the response is `{ ok: false, reason: "serve_timeout" }`.
+`serveAd()` is wrapped in a `Promise.race` timeout (`AD_SERVE_TIMEOUT_MS`, default 2500ms, clamped to 1500–3000ms) (`src/lib/ad-serving.server.ts:258-355`). The inner `serveAdInner()` does the actual work. If it times out or throws, the outer `serveAd()` catches the error and attempts to serve a house ad from the `house_ads` table (`src/lib/ad-serving.server.ts:365-393`). House ads are never billed (`chargeAdEvent` is never called for them) and are logged with `fill_type: 'house_ad'`. If no house ad exists, the response is `{ ok: false, reason: "serve_timeout" }`.
 
 ## Tech Stack Summary
 

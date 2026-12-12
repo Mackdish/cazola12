@@ -68,7 +68,9 @@ export async function chargeAdEvent(input: ChargeInput): Promise<ChargeResult> {
       .from("campaigns")
       .update({ status: "paused", pause_reason: chargeResult.reason })
       .eq("id", input.campaignId)
-      .eq("status", "active");
+      // Approved-but-not-yet-"active" campaigns serve too (see loadCandidates),
+      // so they must be paused as well or they keep winning unbillable auctions.
+      .in("status", ["active", "approved"]);
   }
 
   return chargeResult;

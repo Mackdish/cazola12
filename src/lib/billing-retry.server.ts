@@ -39,6 +39,7 @@ const TERMINAL = new Set([
   "insufficient_funds",
   "no_wallet",
   "invalid_request",
+  "inventory_inactive",
 ]);
 
 async function admin(): Promise<SupabaseClient> {
