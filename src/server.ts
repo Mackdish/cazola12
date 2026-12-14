@@ -191,6 +191,22 @@ export default {
     }
 
     try {
+      // Promotions: remove bonus credit that has passed its expiry date. Safe to repeat.
+      if (new Date().getUTCMinutes() % 5 === 0) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data, error } = await (
+          supabaseAdmin as unknown as {
+            rpc: (name: string) => Promise<{ data: unknown; error: unknown }>;
+          }
+        ).rpc("expire_promo_credits");
+        if (error) throw error;
+        console.info("[promotions] expiry run complete", data);
+      }
+    } catch (error) {
+      console.error("[promotions] expiry run failed", error);
+    }
+
+    try {
       // Referral program: accrue commissions, recognise milestones, release matured rewards and
       // credit advertiser wallets. Incremental and safe to repeat, so every 5 minutes is plenty.
       if (new Date().getUTCMinutes() % 5 === 0) {

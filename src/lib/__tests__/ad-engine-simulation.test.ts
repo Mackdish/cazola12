@@ -104,6 +104,12 @@ function fakeSupabase(d: Data) {
       eq: (c: string, v: unknown) => (filters.push((r) => get(r, c) === v), api),
       in: (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(get(r, c))), api),
       gt: (c: string, v: number) => (filters.push((r) => Number(get(r, c)) > v), api),
+      // PostgREST `or`, e.g. "balance_amount.gt.0,promo_balance_amount.gt.0" (only `gt` needed here).
+      or: (expr: string) => {
+        const parts = expr.split(",").map((p) => p.split("."));
+        filters.push((r) => parts.some(([c, op, v]) => op === "gt" && Number(get(r, c!)) > Number(v)));
+        return api;
+      },
       not: (c: string, op: string, v: unknown) => {
         if (op === "is" && v === null) filters.push((r) => get(r, c) != null);
         return api;
@@ -200,6 +206,14 @@ const scenarios: Array<{
   { name: "Advertiser has NO wallet", expect: "no_ad", mutate: (d) => (d.wallets = []) },
   { name: "Wallet exists but only in USD", expect: "no_ad", mutate: (d) => (d.wallets[0]!.currency = "USD") },
   { name: "KES wallet with zero balance", expect: "no_ad", mutate: (d) => (d.wallets[0]!.balance_amount = 0) },
+  {
+    name: "Zero cash but bonus credit (promotions)",
+    expect: "SERVED",
+    mutate: (d) => {
+      d.wallets[0]!.balance_amount = 0;
+      (d.wallets[0] as Record<string, unknown>)["promo_balance_amount"] = 300;
+    },
+  },
   { name: "Campaign status = paused (e.g. auto-paused by billing)", expect: "no_ad", mutate: (d) => (d.ads[0]!.campaigns.status = "paused") },
   { name: "Campaign approval pending", expect: "no_ad", mutate: (d) => (d.ads[0]!.campaigns.approval_status = "pending") },
   { name: "Ad approval pending", expect: "no_ad", mutate: (d) => (d.ads[0]!.approval_status = "pending") },

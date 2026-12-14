@@ -82,6 +82,7 @@ export const WORKSPACE_NAV: Record<Workspace, NavSection[]> = {
         { label: "Payouts", to: "/admin/payouts", icon: Banknote },
         { label: "Analytics", to: "/admin/analytics", icon: LineChart },
         { label: "Referrals", to: "/admin/referrals", icon: Gift },
+        { label: "Promotions", to: "/admin/promotions", icon: Gift },
       ],
     },
     {
