@@ -132,11 +132,19 @@ export default {
     }
 
     // Email delivery: drain scheduled lifecycle messages and campaign broadcasts every minute.
+    // (Immediate emails are also sent by the request that queues them; this is the retry path.)
     try {
-      if (process.env.RESEND_API_KEY) {
-        const { processEmailQueue } = await import("@/lib/email-delivery.server");
+      const { isEmailDeliveryConfigured, processEmailQueue } =
+        await import("@/lib/email-delivery.server");
+      if (isEmailDeliveryConfigured()) {
         const emailResult = await processEmailQueue(25);
-        if (emailResult.claimed > 0) console.info("[email] scheduled delivery complete", emailResult);
+        if (emailResult.claimed > 0)
+          console.info("[email] scheduled delivery complete", emailResult);
+      } else if (new Date().getUTCMinutes() === 0) {
+        // Used to be skipped silently, which hid the problem completely.
+        console.warn(
+          "[email] RESEND_API_KEY is not set on this Worker; queued emails are not being sent.",
+        );
       }
     } catch (error) {
       console.error("[email] scheduled delivery failed", error);

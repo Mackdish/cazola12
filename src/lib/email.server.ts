@@ -1,7 +1,7 @@
-import { enqueueEmail } from "@/lib/email-delivery.server";
+import { enqueueEmail, isEmailDeliveryConfigured } from "@/lib/email-delivery.server";
 
 export function isEmailConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY);
+  return isEmailDeliveryConfigured();
 }
 
 export async function sendWebsiteApprovedEmail(input: {

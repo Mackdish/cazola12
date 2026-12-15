@@ -37,7 +37,22 @@ export const getEmailAdminData = createServerFn({ method: "GET" })
     for (const result of [templates, automations, campaigns, queue, logs, queued, sent, failed, processing, delivered, bounced, complained, suppressionRows, suppressionCount]) {
       if (result.error) throw new Error("Email workspace query failed: " + result.error.message);
     }
+    // Delivery health: is sending switched on, and is anything stuck waiting?
+    const { isEmailDeliveryConfigured } = await import("@/lib/email-delivery.server");
+    const stuckBefore = new Date(Date.now() - 10 * 60_000).toISOString();
+    const [stuck, oldestStuck, lastSent] = await Promise.all([
+      db.from("email_queue").select("id", { count: "exact", head: true }).eq("status", "queued").lt("scheduled_at", stuckBefore),
+      db.from("email_queue").select("scheduled_at").eq("status", "queued").lt("scheduled_at", stuckBefore).order("scheduled_at", { ascending: true }).limit(1).maybeSingle(),
+      db.from("email_queue").select("sent_at").eq("status", "sent").order("sent_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    const delivery = {
+      configured: isEmailDeliveryConfigured(),
+      stuckCount: stuck.count ?? 0,
+      oldestStuckAt: (oldestStuck.data?.scheduled_at as string | undefined) ?? null,
+      lastSentAt: (lastSent.data?.sent_at as string | undefined) ?? null,
+    };
     return {
+      delivery,
       templates: templates.data ?? [], automations: automations.data ?? [],
       campaigns: campaigns.data ?? [], queue: queue.data ?? [], logs: logs.data ?? [],
       suppressions: suppressionRows.data ?? [],
