@@ -49,12 +49,23 @@ function EmailWorkspace() {
   ] as const;
   return <WorkspaceGuard workspace="admin">
     <PageHeader eyebrow="Platform Admin" title="Email workspace" description="Manage transactional notifications, lifecycle automations, broadcasts and delivery health." />
+    {!data.delivery.configured ? (
+      <div role="alert" className="mb-4 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">
+        <p className="font-semibold text-destructive">Email sending is switched off</p>
+        <p className="mt-1 text-muted-foreground">RESEND_API_KEY isn't set on the live server, so emails are queued but never sent. Add it in Cloudflare (Workers &amp; Pages → your Worker → Settings → Variables and Secrets) and redeploy.</p>
+      </div>
+    ) : data.delivery.stuckCount > 0 ? (
+      <div role="alert" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+        <p className="font-semibold">{data.delivery.stuckCount} email{data.delivery.stuckCount === 1 ? " has" : "s have"} been waiting more than 10 minutes</p>
+        <p className="mt-1 text-muted-foreground">New emails are sent straight away, but retries and scheduled broadcasts depend on the every-minute background job, which doesn't seem to be running. Check Cron Triggers on the Worker in Cloudflare.{data.delivery.oldestStuckAt ? ` Oldest has waited since ${new Date(data.delivery.oldestStuckAt).toLocaleString("en-KE")}.` : ""}</p>
+      </div>
+    ) : null}
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>Updated {query.dataUpdatedAt ? new Date(query.dataUpdatedAt).toLocaleTimeString() : "—"} · Auto-refreshes every 30 seconds</span><Button size="sm" variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>{query.isFetching ? "Refreshing…" : "Refresh now"}</Button></div>
     <div className="flex flex-wrap gap-2 border-b pb-3">
       {tabs.map(([key,label,Icon]) => <Button key={key} size="sm" variant={tab === key ? "default" : "outline"} onClick={() => setTab(key)}><Icon className="mr-2 size-4" />{label}</Button>)}
     </div>
     {tab === "overview" && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric title="Queued" value={data.metrics.queued} note="Waiting for worker" />
+      <Metric title="Queued" value={data.metrics.queued} note={data.delivery.lastSentAt ? `Waiting to send · last sent ${new Date(data.delivery.lastSentAt).toLocaleString("en-KE")}` : "Waiting to send · nothing sent yet"} />
       <Metric title="Sent" value={data.metrics.sent} note="Accepted by Resend" />
       <Metric title="Delivered" value={data.metrics.delivered} note="Confirmed by Resend webhook" />
       <Metric title="Bounced" value={data.metrics.bounced} note="Rejected by recipient mail servers" />

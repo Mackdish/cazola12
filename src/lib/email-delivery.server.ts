@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { createHmac } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { readEnv } from "@/lib/runtime-env.server";
 
 type EmailInput = {
   to: string; userId?: string | null; templateSlug: string;
@@ -9,14 +10,55 @@ type EmailInput = {
 };
 const db = supabaseAdmin as any;
 let client: Resend | null = null;
+/** True when the server can actually send (Resend key present in this runtime). */
+export function isEmailDeliveryConfigured(): boolean {
+  return Boolean(readEnv("RESEND_API_KEY"));
+}
 function getResend(): Resend {
   if (!client) {
-    if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not configured.");
-    const apiKey = process.env.RESEND_API_KEY;
+    const apiKey = readEnv("RESEND_API_KEY");
     if (!apiKey) throw new Error("RESEND_API_KEY is not configured.");
     client = new Resend(apiKey);
   }
   return client;
+}
+function fromAddress(): string {
+  return readEnv("EMAIL_FROM") ?? "TradeMall <no-reply@trademall.co.ke>";
+}
+/** Plain-text body with the unsubscribe line on its own line (was a literal "\\n"). */
+export function withTextUnsubscribe(text: string, unsubscribeUrl?: string): string {
+  return unsubscribeUrl ? `${text}\n\nUnsubscribe: ${unsubscribeUrl}` : text;
+}
+
+// Immediate delivery. Emails used to wait for the every-minute scheduled job; if
+// that job isn't running, nothing is ever sent. Now, right after an email is
+// queued, the request that queued it delivers a small batch itself. The queue
+// and the scheduled job remain as the retry path. Bounded by a timeout so a slow
+// provider can never hold up a user's request; a job cut off mid-send is
+// recovered by the lease check in processEmailQueue.
+const IMMEDIATE_BATCH = 5;
+const IMMEDIATE_TIMEOUT_MS = 8_000;
+export async function deliverDueEmailsNow(reason: string): Promise<void> {
+  if (!isEmailDeliveryConfigured()) {
+    console.warn("[email] RESEND_API_KEY is not set; email queued but not sent", { reason });
+    return;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      processEmailQueue(IMMEDIATE_BATCH),
+      new Promise<"timeout">((resolve) => {
+        timer = setTimeout(() => resolve("timeout"), IMMEDIATE_TIMEOUT_MS);
+      }),
+    ]);
+    if (result === "timeout") console.warn("[email] immediate delivery timed out; the queue will retry", { reason });
+    else if (result.claimed > 0) console.info("[email] immediate delivery", { reason, ...result });
+  } catch (error) {
+    // Never fail the caller: the message stays queued for the scheduled job / next request.
+    console.error("[email] immediate delivery failed; the queue will retry", { reason, error });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 function escapeHtml(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g, (c) =>
@@ -30,13 +72,13 @@ function render(source: string, values: Record<string, unknown>): string {
   });
 }
 function createUnsubscribeUrl(userId: string, email: string): string {
-  const secret = process.env.EMAIL_UNSUBSCRIBE_SECRET;
+  const secret = readEnv("EMAIL_UNSUBSCRIBE_SECRET");
   if (!secret) throw new Error("EMAIL_UNSUBSCRIBE_SECRET is not configured.");
   const payload = Buffer.from(JSON.stringify({
     userId, email: email.toLowerCase(), exp: Date.now() + 90 * 24 * 60 * 60 * 1000,
   })).toString("base64url");
   const signature = createHmac("sha256", secret).update(payload).digest("hex");
-  const origin = process.env.APP_BASE_URL ?? "https://trademall.co.ke";
+  const origin = readEnv("APP_BASE_URL") ?? "https://trademall.co.ke";
   return origin + "/api/email/unsubscribe?token=" + payload + "." + signature;
 }
 
@@ -59,6 +101,8 @@ export async function enqueueEmail(input: EmailInput): Promise<void> {
     scheduled_at: input.scheduledAt ?? new Date().toISOString(), status: "queued",
   }, { onConflict: "idempotency_key", ignoreDuplicates: true });
   if (error) throw error;
+  const dueNow = !input.scheduledAt || new Date(input.scheduledAt).getTime() <= Date.now();
+  if (dueNow) await deliverDueEmailsNow("enqueue:" + input.templateSlug);
 }
 async function syncCampaignRecipient(queueId: string, status: string): Promise<void> {
   const { data: rows } = await db.from("email_campaign_recipients")
@@ -86,6 +130,13 @@ async function queueDueCampaigns(): Promise<void> {
 }
 
 export async function processEmailQueue(batchSize = 25) {
+  // A sender that was cut off mid-send (timeout, worker restart) leaves its job in
+  // "processing". Put it back in the queue after 10 minutes so it gets retried;
+  // Resend's Idempotency-Key header stops a double send if the first one did go out.
+  await db.from("email_queue").update({
+    status: "queued", updated_at: new Date().toISOString(),
+    last_error: "Previous delivery attempt did not finish; retrying.",
+  }).eq("status", "processing").lt("attempts", 5).lt("claimed_at", new Date(Date.now() - 10 * 60_000).toISOString());
   await db.from("email_queue").update({
     status: "failed", last_error: "Worker lease expired after the maximum number of attempts.",
     updated_at: new Date().toISOString(),
@@ -153,10 +204,10 @@ export async function processEmailQueue(batchSize = 25) {
         : renderedHtml;
       const renderedText = template.text_body ? render(template.text_body, { ...values, unsubscribeUrl }) : undefined;
       const response = await getResend().emails.send({
-        from: process.env.EMAIL_FROM ?? "TradeMall <no-reply@trademall.co.ke>",
+        from: fromAddress(),
         to: [email], subject: job.subject_override || render(template.subject, values),
         html,
-        ...(renderedText ? { text: unsubscribeUrl ? renderedText + "\\nUnsubscribe: " + unsubscribeUrl : renderedText } : {}),
+        ...(renderedText ? { text: withTextUnsubscribe(renderedText, unsubscribeUrl) } : {}),
         headers: {
           "Idempotency-Key": job.idempotency_key,
           ...(unsubscribeUrl ? { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : {}),
@@ -207,7 +258,7 @@ export async function sendTemplateTestEmail(templateSlug: string, recipient: str
     unsubscribeUrl: "https://trademall.co.ke",
   };
   const response = await getResend().emails.send({
-    from: process.env.EMAIL_FROM ?? "TradeMall <no-reply@trademall.co.ke>",
+    from: fromAddress(),
     to: [recipient], subject: "[TEST] " + render(template.subject, sample),
     html: render(template.html_body, sample),
     ...(template.text_body ? { text: render(template.text_body, sample) } : {}),
@@ -241,6 +292,7 @@ export async function dispatchEmailEvent(input: {
   const recipient = userResult?.user?.email;
   if (!recipient) return { queued: 0, duplicate };
   let queued = 0;
+  let dueNow = false;
   for (const automation of automations ?? []) {
     if (automation.audience !== "both" && automation.audience !== input.audience) continue;
     for (const step of (automation.email_automation_steps ?? []).filter((item: any) => item.is_enabled)) {
@@ -254,9 +306,11 @@ export async function dispatchEmailEvent(input: {
       }, { onConflict: "idempotency_key", ignoreDuplicates: true });
       if (error) throw error;
       queued++;
+      if (Number(step.delay_minutes ?? 0) <= 0) dueNow = true;
     }
   }
   await db.from("email_events").update({ processed_at: new Date().toISOString() }).eq("id", eventId);
+  if (dueNow && !duplicate) await deliverDueEmailsNow("event:" + input.eventName);
   return { queued, duplicate };
 }
 
