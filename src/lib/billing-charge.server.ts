@@ -156,10 +156,11 @@ export async function fundedOrganizationIds(organizationIds: string[]): Promise<
 
   const { data, error } = await client
     .from("wallets")
-    .select("organization_id, balance_amount")
+    .select("organization_id")
     .in("organization_id", missing)
     .eq("currency", "KES")
-    .gt("balance_amount", 0);
+    // Bonus credit funds ads too (promo_balance_amount is newer than the generated types).
+    .or("balance_amount.gt.0,promo_balance_amount.gt.0");
 
   if (error) {
     // A wallet-read failure must never turn into an eligible advertiser.
