@@ -160,6 +160,7 @@ async function serve(mutate?: (d: Data) => void, opts: Opts = {}) {
 
   warnings = [];
   const mod = await import("@/lib/ad-serving.server");
+  mod.resetHouseAdCache();
   const t0 = Date.now();
   const res = await mod.serveAd({
     zoneKey: "zone_abcd1234",
@@ -195,23 +196,32 @@ const scenarios: Array<{
   { name: "Happy path: responsive zone, funded KES wallet, approved ad", expect: "SERVED" },
   { name: "Exact-format zone 300x250 + 300x250 ad", expect: "SERVED", mutate: (d) => (d.zones[0]!.format = "300x250") },
   { name: "CPC campaign (billed on click)", expect: "SERVED", mutate: (d) => (d.ads[0]!.campaigns.bid_type = "cpc") },
+  // The only house ad is 300x250, so a 728x90 zone stays empty rather than showing a stretched banner.
   { name: "Zone 728x90 but only a 300x250 ad", expect: "no_ad", mutate: (d) => (d.zones[0]!.format = "728x90") },
+  {
+    name: "No paid ad and no house ads configured",
+    expect: "no_ad",
+    mutate: (d) => {
+      d.ads[0]!.approval_status = "pending";
+      d.houseAds = [];
+    },
+  },
 
-  { name: "Advertiser has NO wallet", expect: "no_ad", mutate: (d) => (d.wallets = []) },
-  { name: "Wallet exists but only in USD", expect: "no_ad", mutate: (d) => (d.wallets[0]!.currency = "USD") },
-  { name: "KES wallet with zero balance", expect: "no_ad", mutate: (d) => (d.wallets[0]!.balance_amount = 0) },
-  { name: "Campaign status = paused (e.g. auto-paused by billing)", expect: "no_ad", mutate: (d) => (d.ads[0]!.campaigns.status = "paused") },
-  { name: "Campaign approval pending", expect: "no_ad", mutate: (d) => (d.ads[0]!.campaigns.approval_status = "pending") },
-  { name: "Ad approval pending", expect: "no_ad", mutate: (d) => (d.ads[0]!.approval_status = "pending") },
-  { name: "Daily budget reached today", expect: "no_ad", mutate: (d) => { d.ads[0]!.campaigns.daily_budget = 200; d.daily = [{ campaign_id: "camp-1", spend: 200, date: new Date().toISOString().slice(0, 10) }]; } },
+  { name: "Advertiser has NO wallet", expect: "HOUSE_AD", mutate: (d) => (d.wallets = []) },
+  { name: "Wallet exists but only in USD", expect: "HOUSE_AD", mutate: (d) => (d.wallets[0]!.currency = "USD") },
+  { name: "KES wallet with zero balance", expect: "HOUSE_AD", mutate: (d) => (d.wallets[0]!.balance_amount = 0) },
+  { name: "Campaign status = paused (e.g. auto-paused by billing)", expect: "HOUSE_AD", mutate: (d) => (d.ads[0]!.campaigns.status = "paused") },
+  { name: "Campaign approval pending", expect: "HOUSE_AD", mutate: (d) => (d.ads[0]!.campaigns.approval_status = "pending") },
+  { name: "Ad approval pending", expect: "HOUSE_AD", mutate: (d) => (d.ads[0]!.approval_status = "pending") },
+  { name: "Daily budget reached today", expect: "HOUSE_AD", mutate: (d) => { d.ads[0]!.campaigns.daily_budget = 200; d.daily = [{ campaign_id: "camp-1", spend: 200, date: new Date().toISOString().slice(0, 10) }]; } },
   { name: "Daily budget set, today's spend below it", expect: "SERVED", mutate: (d) => { d.ads[0]!.campaigns.daily_budget = 200; d.daily = [{ campaign_id: "camp-1", spend: 150, date: new Date().toISOString().slice(0, 10) }]; } },
   { name: "Daily budget set, nothing spent today", expect: "SERVED", mutate: (d) => (d.ads[0]!.campaigns.daily_budget = 200) },
-  { name: "Total budget fully spent", expect: "no_ad", mutate: (d) => (d.ads[0]!.campaigns.spent_amount = 5000) },
-  { name: "Campaign starts tomorrow", expect: "no_ad", mutate: (d) => (d.ads[0]!.campaigns.start_date = new Date(Date.now() + 86400e3).toISOString().slice(0, 10)) },
-  { name: "Campaign ended yesterday", expect: "no_ad", mutate: (d) => (d.ads[0]!.campaigns.end_date = new Date(Date.now() - 86400e3).toISOString().slice(0, 10)) },
-  { name: "Bid amount = 0", expect: "no_ad", mutate: (d) => (d.ads[0]!.campaigns.bid_amount = 0) },
-  { name: "Creative asset still 'processing'", expect: "no_ad", mutate: (d) => (d.assets[0]!.status = "processing") },
-  { name: "Ad has no creative attached", expect: "no_ad", mutate: (d) => (d.ads[0]!.media_asset_id = null) },
+  { name: "Total budget fully spent", expect: "HOUSE_AD", mutate: (d) => (d.ads[0]!.campaigns.spent_amount = 5000) },
+  { name: "Campaign starts tomorrow", expect: "HOUSE_AD", mutate: (d) => (d.ads[0]!.campaigns.start_date = new Date(Date.now() + 86400e3).toISOString().slice(0, 10)) },
+  { name: "Campaign ended yesterday", expect: "HOUSE_AD", mutate: (d) => (d.ads[0]!.campaigns.end_date = new Date(Date.now() - 86400e3).toISOString().slice(0, 10)) },
+  { name: "Bid amount = 0", expect: "HOUSE_AD", mutate: (d) => (d.ads[0]!.campaigns.bid_amount = 0) },
+  { name: "Creative asset still 'processing'", expect: "HOUSE_AD", mutate: (d) => (d.assets[0]!.status = "processing") },
+  { name: "Ad has no creative attached", expect: "HOUSE_AD", mutate: (d) => (d.ads[0]!.media_asset_id = null) },
 
   { name: "Website not verified", expect: "zone_unavailable", mutate: (d) => (d.zones[0]!.websites.verification_status = "pending") },
   { name: "Website approval pending", expect: "zone_unavailable", mutate: (d) => (d.zones[0]!.websites.approval_status = "pending") },
@@ -233,18 +243,18 @@ const scenarios: Array<{
   },
   {
     name: "Targeting: Kenya only, but country header missing (local/dev)",
-    expect: "no_ad",
+    expect: "HOUSE_AD",
     mutate: (d) => (d.ads[0]!.campaigns.campaign_targeting = { countries: ["KE"] }),
     opts: { country: null },
   },
   {
     name: "Targeting: Uganda only, request from KE",
-    expect: "no_ad",
+    expect: "HOUSE_AD",
     mutate: (d) => (d.ads[0]!.campaigns.campaign_targeting = { countries: ["UG"] }),
   },
   {
     name: "Targeting: mobile only, desktop visitor",
-    expect: "no_ad",
+    expect: "HOUSE_AD",
     mutate: (d) => (d.ads[0]!.campaigns.campaign_targeting = { devices: ["mobile"] }),
   },
   {
