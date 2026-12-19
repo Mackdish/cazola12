@@ -60,6 +60,7 @@ export const WORKSPACE_NAV: Record<Workspace, NavSection[]> = {
         { label: "Websites", to: "/admin/websites", icon: Building2 },
         { label: "Ad Zones", to: "/admin/ad-zones", icon: Image },
         { label: "Ads", to: "/admin/ads", icon: Target },
+        { label: "House ads", to: "/admin/house-ads", icon: Target },
         { label: "Creatives", to: "/admin/creatives", icon: Files },
       ],
     },

@@ -56,6 +56,7 @@ import { Route as AuthenticatedAdminCreativesRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminEmailRouteImport } from './routes/_authenticated/admin.email'
 import { Route as AuthenticatedAdminFraudRouteImport } from './routes/_authenticated/admin.fraud'
 import { Route as AuthenticatedAdminHealthRouteImport } from './routes/_authenticated/admin.health'
+import { Route as AuthenticatedAdminHouseAdsRouteImport } from './routes/_authenticated/admin.house-ads'
 import { Route as AuthenticatedAdminPayoutsRouteImport } from './routes/_authenticated/admin.payouts'
 import { Route as AuthenticatedAdminPoliciesRouteImport } from './routes/_authenticated/admin.policies'
 import { Route as AuthenticatedAdminPublishersRouteImport } from './routes/_authenticated/admin.publishers'
@@ -377,6 +378,12 @@ const AuthenticatedAdminHealthRoute =
   AuthenticatedAdminHealthRouteImport.update({
     id: '/health',
     path: '/health',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminHouseAdsRoute =
+  AuthenticatedAdminHouseAdsRouteImport.update({
+    id: '/house-ads',
+    path: '/house-ads',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminPayoutsRoute =
@@ -830,6 +837,7 @@ export interface FileRoutesByFullPath {
   '/admin/email': typeof AuthenticatedAdminEmailRoute
   '/admin/fraud': typeof AuthenticatedAdminFraudRoute
   '/admin/health': typeof AuthenticatedAdminHealthRoute
+  '/admin/house-ads': typeof AuthenticatedAdminHouseAdsRoute
   '/admin/payouts': typeof AuthenticatedAdminPayoutsRoute
   '/admin/policies': typeof AuthenticatedAdminPoliciesRouteWithChildren
   '/admin/publishers': typeof AuthenticatedAdminPublishersRoute
@@ -949,6 +957,7 @@ export interface FileRoutesByTo {
   '/admin/email': typeof AuthenticatedAdminEmailRoute
   '/admin/fraud': typeof AuthenticatedAdminFraudRoute
   '/admin/health': typeof AuthenticatedAdminHealthRoute
+  '/admin/house-ads': typeof AuthenticatedAdminHouseAdsRoute
   '/admin/payouts': typeof AuthenticatedAdminPayoutsRoute
   '/admin/policies': typeof AuthenticatedAdminPoliciesRouteWithChildren
   '/admin/publishers': typeof AuthenticatedAdminPublishersRoute
@@ -1072,6 +1081,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/email': typeof AuthenticatedAdminEmailRoute
   '/_authenticated/admin/fraud': typeof AuthenticatedAdminFraudRoute
   '/_authenticated/admin/health': typeof AuthenticatedAdminHealthRoute
+  '/_authenticated/admin/house-ads': typeof AuthenticatedAdminHouseAdsRoute
   '/_authenticated/admin/payouts': typeof AuthenticatedAdminPayoutsRoute
   '/_authenticated/admin/policies': typeof AuthenticatedAdminPoliciesRouteWithChildren
   '/_authenticated/admin/publishers': typeof AuthenticatedAdminPublishersRoute
@@ -1195,6 +1205,7 @@ export interface FileRouteTypes {
     | '/admin/email'
     | '/admin/fraud'
     | '/admin/health'
+    | '/admin/house-ads'
     | '/admin/payouts'
     | '/admin/policies'
     | '/admin/publishers'
@@ -1314,6 +1325,7 @@ export interface FileRouteTypes {
     | '/admin/email'
     | '/admin/fraud'
     | '/admin/health'
+    | '/admin/house-ads'
     | '/admin/payouts'
     | '/admin/policies'
     | '/admin/publishers'
@@ -1436,6 +1448,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/email'
     | '/_authenticated/admin/fraud'
     | '/_authenticated/admin/health'
+    | '/_authenticated/admin/house-ads'
     | '/_authenticated/admin/payouts'
     | '/_authenticated/admin/policies'
     | '/_authenticated/admin/publishers'
@@ -1901,6 +1914,13 @@ declare module '@tanstack/react-router' {
       path: '/health'
       fullPath: '/admin/health'
       preLoaderRoute: typeof AuthenticatedAdminHealthRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/house-ads': {
+      id: '/_authenticated/admin/house-ads'
+      path: '/house-ads'
+      fullPath: '/admin/house-ads'
+      preLoaderRoute: typeof AuthenticatedAdminHouseAdsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/payouts': {
@@ -2448,6 +2468,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminEmailRoute: typeof AuthenticatedAdminEmailRoute
   AuthenticatedAdminFraudRoute: typeof AuthenticatedAdminFraudRoute
   AuthenticatedAdminHealthRoute: typeof AuthenticatedAdminHealthRoute
+  AuthenticatedAdminHouseAdsRoute: typeof AuthenticatedAdminHouseAdsRoute
   AuthenticatedAdminPayoutsRoute: typeof AuthenticatedAdminPayoutsRoute
   AuthenticatedAdminPoliciesRoute: typeof AuthenticatedAdminPoliciesRouteWithChildren
   AuthenticatedAdminPublishersRoute: typeof AuthenticatedAdminPublishersRoute
@@ -2476,6 +2497,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminEmailRoute: AuthenticatedAdminEmailRoute,
   AuthenticatedAdminFraudRoute: AuthenticatedAdminFraudRoute,
   AuthenticatedAdminHealthRoute: AuthenticatedAdminHealthRoute,
+  AuthenticatedAdminHouseAdsRoute: AuthenticatedAdminHouseAdsRoute,
   AuthenticatedAdminPayoutsRoute: AuthenticatedAdminPayoutsRoute,
   AuthenticatedAdminPoliciesRoute: AuthenticatedAdminPoliciesRouteWithChildren,
   AuthenticatedAdminPublishersRoute: AuthenticatedAdminPublishersRoute,
