@@ -9,6 +9,7 @@ const placementKeys = [
   "sidebar",
   "bottom_article",
   "mobile_sticky",
+  "desktop_anchor",
 ] as const;
 
 export type PlacementKey = (typeof placementKeys)[number];
@@ -24,7 +25,20 @@ export const PLACEMENT_DEFINITIONS: Record<PlacementKey, {
   between_paragraphs: { label: "Between paragraphs", description: "A native-feeling in-content placement between article paragraphs.", recommendedFormat: "300x250", device: "all" },
   sidebar: { label: "Sidebar", description: "A standard display placement for desktop sidebars.", recommendedFormat: "300x250", device: "desktop" },
   bottom_article: { label: "Bottom of article", description: "A placement after the main article content.", recommendedFormat: "responsive", device: "all" },
-  mobile_sticky: { label: "Mobile sticky", description: "A persistent mobile-friendly placement at the bottom of the viewport.", recommendedFormat: "320x50", device: "mobile" },
+  mobile_sticky: {
+    label: "Mobile anchor",
+    description:
+      "A banner fixed to the bottom of the screen on phones, with a close button. Visitors who close it don't see it again during that visit.",
+    recommendedFormat: "320x50",
+    device: "mobile",
+  },
+  desktop_anchor: {
+    label: "Desktop anchor",
+    description:
+      "A banner fixed to the bottom of the screen on computers and tablets, with a close button. Visitors who close it don't see it again during that visit.",
+    recommendedFormat: "728x90",
+    device: "desktop",
+  },
 };
 
 export const placementKeySchema = z.enum(placementKeys);

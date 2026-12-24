@@ -17,6 +17,7 @@ const iconMap = {
   sidebar: PanelRight,
   bottom_article: ArrowDownToLine,
   mobile_sticky: Smartphone,
+  desktop_anchor: Monitor,
 } as const;
 
 const formats = [
