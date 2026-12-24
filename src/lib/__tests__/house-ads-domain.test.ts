@@ -52,4 +52,17 @@ describe("pickHouseAd", () => {
     expect(houseAdFormat(ad("x", 728, 90))).toBe("728x90");
     expect(houseAdFormat(ad("y", 123, 45))).toBe("responsive");
   });
+
+  it("covers every zone format with the full TradeMall set", () => {
+    const sizes = ["300x250", "336x280", "728x90", "320x50", "320x100", "970x250"];
+    const full = sizes.map((size) => {
+      const [w, h] = size.split("x").map(Number);
+      return ad(`adv-${size}`, w!, h!);
+    });
+    for (const format of [...sizes, "responsive"]) {
+      expect(pickHouseAd(full, format), format).not.toBeNull();
+    }
+    expect(pickHouseAd(full, "970x250")?.width).toBe(970);
+    expect(pickHouseAd(full, "320x100")?.height).toBe(100);
+  });
 });
