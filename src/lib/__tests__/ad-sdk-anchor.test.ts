@@ -43,13 +43,19 @@ async function runSdk() {
   return document.querySelector<HTMLElement>("[data-trademall-anchor]");
 }
 
+// Bars live on <html>, outside <body>, so resetting body doesn't clear them.
+function resetPage(html: string) {
+  document.querySelectorAll("[data-trademall-anchor]").forEach((el) => el.remove());
+  document.body.innerHTML = html;
+}
+
 function setWidth(w: number) {
   Object.defineProperty(window, "innerWidth", { value: w, configurable: true });
 }
 
 describe("publisher SDK — anchor ads", () => {
   beforeEach(() => {
-    document.body.innerHTML = "<main><p>Article</p></main>";
+    resetPage("<main><p>Article</p></main>");
     sessionStorage.clear();
     vi.stubGlobal(
       "IntersectionObserver",
@@ -64,7 +70,7 @@ describe("publisher SDK — anchor ads", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    document.body.innerHTML = "";
+    resetPage("");
   });
 
   it("shows a bottom bar with an Ad label and close button once the ad loads", async () => {
@@ -75,6 +81,11 @@ describe("publisher SDK — anchor ads", () => {
     expect(bar!.style.position).toBe("fixed");
     expect(bar!.style.bottom).toBe("0px");
     expect(bar!.style.display).toBe("flex");
+    // In front of everything: browser top layer (popover) + max z-index, and
+    // attached to <html> so a transformed <body> can't trap it.
+    expect(bar!.getAttribute("popover")).toBe("manual");
+    expect(bar!.style.zIndex).toBe("2147483647");
+    expect(bar!.parentElement).toBe(document.documentElement);
     expect(bar!.textContent).toContain("Ad");
     expect(bar!.querySelector('button[aria-label="Close ad"]')).not.toBeNull();
     expect(bar!.querySelector(`[data-trademall-zone="${ZONE}"]`)).not.toBeNull();
@@ -91,7 +102,7 @@ describe("publisher SDK — anchor ads", () => {
     expect(document.querySelectorAll("[data-trademall-anchor]")).toHaveLength(1);
     expect(sessionStorage.getItem("tm-closed-desktop_anchor")).toBe("1");
 
-    document.body.innerHTML = "<main><p>Next page</p></main>";
+    resetPage("<main><p>Next page</p></main>");
     expect(await runSdk()).toBeNull();
   });
 
@@ -117,7 +128,7 @@ describe("publisher SDK — anchor ads", () => {
     stubFetch(adBody, "desktop_anchor");
     expect(await runSdk()).toBeNull();
 
-    document.body.innerHTML = "<main></main>";
+    resetPage("<main></main>");
     stubFetch(
       { ...adBody, ad: { ...adBody.ad, format: "320x50", width: 320, height: 50 } },
       "mobile_sticky",
