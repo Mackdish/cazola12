@@ -29,6 +29,8 @@ export const FORMAT_SIZES: Record<AdFormat, { width: number | null; height: numb
   "970x250": { width: 970, height: 250 },
   "320x50": { width: 320, height: 50 },
   "320x100": { width: 320, height: 100 },
+  "160x600": { width: 160, height: 600 },
+  "300x600": { width: 300, height: 600 },
   responsive: { width: null, height: null },
 };
 

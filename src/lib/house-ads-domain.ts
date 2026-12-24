@@ -25,6 +25,8 @@ export const HOUSE_AD_SIZES = [
   "320x50",
   "320x100",
   "970x250",
+  "160x600",
+  "300x600",
 ] as const;
 
 /** Preferred sizes for a responsive zone, best first (rectangles fit most layouts). */

@@ -33,7 +33,7 @@ type AdRow = {
 
 const FORMAT_LABELS: Record<string, string> = {
   "300x250": "Medium Rectangle", "336x280": "Large Rectangle", "728x90": "Leaderboard", "970x250": "Billboard",
-  "320x50": "Mobile Banner", "320x100": "Large Mobile Banner", responsive: "Responsive",
+  "320x50": "Mobile Banner", "320x100": "Large Mobile Banner", "160x600": "Wide Skyscraper", "300x600": "Half-page", responsive: "Responsive",
 };
 const STATUS_TONE: Record<string, StatusTone> = { active: "active", pending: "pending", suspended: "suspended" };
 const APPROVAL_TONE: Record<string, StatusTone> = { approved: "active", pending: "pending", rejected: "suspended" };

@@ -10,6 +10,7 @@ const placementKeys = [
   "bottom_article",
   "mobile_sticky",
   "desktop_anchor",
+  "sidebar_skyscraper",
 ] as const;
 
 export type PlacementKey = (typeof placementKeys)[number];
@@ -37,6 +38,13 @@ export const PLACEMENT_DEFINITIONS: Record<PlacementKey, {
     description:
       "A banner fixed to the bottom of the screen on computers and tablets, with a close button. Visitors who close it don't see it again during that visit.",
     recommendedFormat: "728x90",
+    device: "desktop",
+  },
+  sidebar_skyscraper: {
+    label: "Sidebar skyscraper",
+    description:
+      "A tall ad at the end of your sidebar that stays in view while visitors scroll. Shown on screens 1024px and wider, on pages that have a sidebar.",
+    recommendedFormat: "300x600",
     device: "desktop",
   },
 };
@@ -78,6 +86,7 @@ async function ensureZone(ctx: Ctx, website: any, key: PlacementKey, format: str
   const dimensions: Record<string, [number, number]> = {
     "300x250": [300, 250], "336x280": [336, 280], "728x90": [728, 90],
     "970x250": [970, 250], "320x50": [320, 50], "320x100": [320, 100],
+    "160x600": [160, 600], "300x600": [300, 600],
   };
   const [width, height] = dimensions[format] ?? [0, 0];
   const { data: zone, error } = await db.from("ad_zones").insert({
@@ -122,7 +131,17 @@ export async function setWebsitePlacement(ctx: Ctx, input: {
   }
 
   const definition = PLACEMENT_DEFINITIONS[input.placementKey];
-  const allowedFormats = new Set(["300x250", "336x280", "728x90", "970x250", "320x50", "320x100", "responsive"]);
+  const allowedFormats = new Set([
+    "300x250",
+    "336x280",
+    "728x90",
+    "970x250",
+    "320x50",
+    "320x100",
+    "160x600",
+    "300x600",
+    "responsive",
+  ]);
   const format = input.format && allowedFormats.has(input.format) ? input.format : definition.recommendedFormat;
   const db = await admin();
 

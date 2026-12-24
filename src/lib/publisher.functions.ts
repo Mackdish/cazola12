@@ -56,6 +56,8 @@ const formatEnum = z.enum([
   "970x250",
   "320x50",
   "320x100",
+  "160x600",
+  "300x600",
   "responsive",
 ]);
 
