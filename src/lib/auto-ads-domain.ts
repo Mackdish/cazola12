@@ -16,6 +16,7 @@ export const AUTO_ADS_PLACEMENT_KEYS = [
   "article_top",
   "bottom_article",
   "mobile_sticky",
+  "desktop_anchor",
 ] as const;
 
 /**
@@ -35,7 +36,7 @@ export function autoAdsPlacementKeys(
   const desktop = config.banner_ads_enabled !== false && config.responsive_ads_enabled !== false;
   const mobile = config.mobile_ads_enabled !== false;
   return [
-    ...(desktop ? (["top_page", "article_top", "bottom_article"] as const) : []),
+    ...(desktop ? (["top_page", "article_top", "bottom_article", "desktop_anchor"] as const) : []),
     ...(mobile ? (["mobile_sticky"] as const) : []),
   ];
 }

@@ -51,14 +51,22 @@ async function syncAutoAdsPlacements(websiteId: string, organizationId: string, 
     top_page: { label: "Top of page", format: "responsive" },
     article_top: { label: "Top of article", format: "responsive" },
     bottom_article: { label: "Bottom of article", format: "responsive" },
-    mobile_sticky: { label: "Mobile sticky", format: "320x50" },
+    mobile_sticky: { label: "Mobile anchor", format: "320x50" },
+    desktop_anchor: { label: "Desktop anchor", format: "728x90" },
   };
+  const dimensions: Record<string, [number, number]> = { "320x50": [320, 50], "728x90": [728, 90] };
 
   const invalidationKeys = new Set<string>(
     (existing ?? []).map((row: any) => row.ad_zones?.zone_key).filter(Boolean),
   );
 
-  for (const key of ["top_page", "article_top", "bottom_article", "mobile_sticky"]) {
+  for (const key of [
+    "top_page",
+    "article_top",
+    "bottom_article",
+    "mobile_sticky",
+    "desktop_anchor",
+  ]) {
     const shouldEnable = placementKeys.includes(key);
     const current: any = existingByKey.get(key);
 
@@ -72,7 +80,7 @@ async function syncAutoAdsPlacements(websiteId: string, organizationId: string, 
     if (shouldEnable && (!zoneId || zoneMissing)) {
       const { data: generatedZoneKey, error: keyError } = await supabaseAdmin.rpc("generate_zone_key");
       if (keyError || !generatedZoneKey) throw new Error("We couldn't create the automatic ad placement.");
-      const definition = definitions[key];
+      const definition = definitions[key]!;
       const responsive = definition.format === "responsive";
       const { data: zone, error: zoneError } = await supabaseAdmin
         .from("ad_zones")
@@ -83,8 +91,8 @@ async function syncAutoAdsPlacements(websiteId: string, organizationId: string, 
           name: definition.label,
           zone_key: generatedZoneKey,
           format: definition.format,
-          width: responsive ? null : 320,
-          height: responsive ? null : 50,
+          width: responsive ? null : (dimensions[definition.format]?.[0] ?? null),
+          height: responsive ? null : (dimensions[definition.format]?.[1] ?? null),
           responsive,
           status: "active",
         })

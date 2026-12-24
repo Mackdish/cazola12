@@ -65,7 +65,7 @@ describe("autoAdsPlacementKeys", () => {
   });
 
   it("enables every automatic placement by default (null/undefined toggles stay on)", () => {
-    const all = ["top_page", "article_top", "bottom_article", "mobile_sticky"];
+    const all = ["top_page", "article_top", "bottom_article", "desktop_anchor", "mobile_sticky"];
     expect(autoAdsPlacementKeys(true, {})).toEqual(all);
     expect(
       autoAdsPlacementKeys(true, { banner_ads_enabled: null, responsive_ads_enabled: null, mobile_ads_enabled: null }),
@@ -77,6 +77,7 @@ describe("autoAdsPlacementKeys", () => {
       "top_page",
       "article_top",
       "bottom_article",
+      "desktop_anchor",
     ]);
     expect(autoAdsPlacementKeys(true, { banner_ads_enabled: false })).toEqual(["mobile_sticky"]);
     expect(autoAdsPlacementKeys(true, { responsive_ads_enabled: false })).toEqual(["mobile_sticky"]);
