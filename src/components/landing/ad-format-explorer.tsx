@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Layers, Monitor, Smartphone, Square, type LucideIcon } from "lucide-react";
+import { Layers, Monitor, PanelRight, Smartphone, Square, type LucideIcon } from "lucide-react";
 
 import { AD_FORMATS } from "@/lib/publisher-domain";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,8 @@ const FORMAT_ICONS: Record<string, LucideIcon> = {
   "970x250": Monitor,
   "320x50": Smartphone,
   "320x100": Smartphone,
+  "160x600": PanelRight,
+  "300x600": PanelRight,
   responsive: Layers,
 };
 

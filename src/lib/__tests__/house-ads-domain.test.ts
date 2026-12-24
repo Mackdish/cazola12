@@ -54,7 +54,16 @@ describe("pickHouseAd", () => {
   });
 
   it("covers every zone format with the full TradeMall set", () => {
-    const sizes = ["300x250", "336x280", "728x90", "320x50", "320x100", "970x250"];
+    const sizes = [
+      "300x250",
+      "336x280",
+      "728x90",
+      "320x50",
+      "320x100",
+      "970x250",
+      "160x600",
+      "300x600",
+    ];
     const full = sizes.map((size) => {
       const [w, h] = size.split("x").map(Number);
       return ad(`adv-${size}`, w!, h!);
@@ -64,5 +73,8 @@ describe("pickHouseAd", () => {
     }
     expect(pickHouseAd(full, "970x250")?.width).toBe(970);
     expect(pickHouseAd(full, "320x100")?.height).toBe(100);
+    expect(pickHouseAd(full, "300x600")?.height).toBe(600);
+    // A responsive zone never gets a tall skyscraper.
+    expect(pickHouseAd(full, "responsive")?.height).not.toBe(600);
   });
 });
