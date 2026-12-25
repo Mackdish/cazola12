@@ -747,6 +747,27 @@ async function loadHouseAds(): Promise<HouseAdRow[]> {
   }
 }
 
+/**
+ * A house ad the SDK swaps in if a paid creative's image fails to load, so a
+ * broken image never leaves a blank slot. Sized to the box the paid ad was
+ * given; null when no house ad fits.
+ */
+export async function houseAdFallback(
+  width: number | null | undefined,
+  height: number | null | undefined,
+): Promise<{ imageUrl: string; clickUrl: string; alt: string } | null> {
+  // An unknown size simply matches no exact-size house ad.
+  const format = (width && height ? `${width}x${height}` : "responsive") as ZoneContext["zoneFormat"];
+  const ads = await loadHouseAds();
+  const houseAd = pickHouseAd(ads, format) ?? pickHouseAd(ads, "responsive");
+  if (!houseAd) return null;
+  return {
+    imageUrl: houseAd.creativeUrl,
+    clickUrl: houseAd.clickUrl,
+    alt: houseAd.altText || "Advertisement",
+  };
+}
+
 /** Fill an otherwise-empty zone with a TradeMall house ad (no charge, no earnings). */
 async function houseAdFill(
   requestId: string,
@@ -899,6 +920,19 @@ export async function recordImpression(
     if (buffered) {
       // The flush worker owns billing for buffered events. Do not consume the
       // visitor's frequency cap until that billing step succeeds.
+      //
+      // Drain the buffer now instead of waiting for the per-minute cron: if
+      // the Worker's scheduled trigger isn't running, buffered impressions
+      // would otherwise never reach the database, reports or billing. The
+      // stream's consumer group makes concurrent flushes safe.
+      try {
+        const { flushImpressionBatch } = await import("@/lib/impression-buffer.server");
+        await flushImpressionBatch();
+      } catch (error) {
+        console.warn("[impression-buffer] inline flush failed; cron will retry", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
       return "recorded";
     }
 
