@@ -109,6 +109,7 @@ import { Route as AuthenticatedAdvertiserCampaignsCampaignIdRouteImport } from '
 import { Route as AuthenticatedPublisherPlacementsWebsiteIdRouteImport } from './routes/_authenticated/publisher.placements.$websiteId'
 import { Route as AuthenticatedPublisherWebsitesIndexRouteImport } from './routes/_authenticated/publisher.websites.index'
 import { Route as AuthenticatedPublisherWebsitesWebsiteIdRouteImport } from './routes/_authenticated/publisher.websites.$websiteId'
+import { Route as ApiPublicCreativeSplatRouteImport } from './routes/api/public/creative.$'
 import { Route as ApiPublicPayCallbackRouteImport } from './routes/api/public/pay/callback'
 import { Route as ApiV1AdZonesIndexRouteImport } from './routes/api/v1/ad-zones/index'
 import { Route as ApiV1AdZonesIdRouteImport } from './routes/api/v1/ad-zones/$id'
@@ -683,6 +684,11 @@ const AuthenticatedPublisherWebsitesWebsiteIdRoute =
     path: '/websites/$websiteId',
     getParentRoute: () => AuthenticatedPublisherRoute,
   } as any)
+const ApiPublicCreativeSplatRoute = ApiPublicCreativeSplatRouteImport.update({
+  id: '/api/public/creative/$',
+  path: '/api/public/creative/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPayCallbackRoute = ApiPublicPayCallbackRouteImport.update({
   id: '/api/public/pay/callback',
   path: '/api/public/pay/callback',
@@ -889,6 +895,7 @@ export interface FileRoutesByFullPath {
   '/advertiser/campaigns/$campaignId': typeof AuthenticatedAdvertiserCampaignsCampaignIdRoute
   '/publisher/placements/$websiteId': typeof AuthenticatedPublisherPlacementsWebsiteIdRoute
   '/publisher/websites/$websiteId': typeof AuthenticatedPublisherWebsitesWebsiteIdRoute
+  '/api/public/creative/$': typeof ApiPublicCreativeSplatRoute
   '/api/public/pay/callback': typeof ApiPublicPayCallbackRoute
   '/api/v1/ad-zones/$id': typeof ApiV1AdZonesIdRoute
   '/api/v1/ads/$id': typeof ApiV1AdsIdRoute
@@ -1009,6 +1016,7 @@ export interface FileRoutesByTo {
   '/advertiser/campaigns/$campaignId': typeof AuthenticatedAdvertiserCampaignsCampaignIdRoute
   '/publisher/placements/$websiteId': typeof AuthenticatedPublisherPlacementsWebsiteIdRoute
   '/publisher/websites/$websiteId': typeof AuthenticatedPublisherWebsitesWebsiteIdRoute
+  '/api/public/creative/$': typeof ApiPublicCreativeSplatRoute
   '/api/public/pay/callback': typeof ApiPublicPayCallbackRoute
   '/api/v1/ad-zones/$id': typeof ApiV1AdZonesIdRoute
   '/api/v1/ads/$id': typeof ApiV1AdsIdRoute
@@ -1133,6 +1141,7 @@ export interface FileRoutesById {
   '/_authenticated/advertiser/campaigns/$campaignId': typeof AuthenticatedAdvertiserCampaignsCampaignIdRoute
   '/_authenticated/publisher/placements/$websiteId': typeof AuthenticatedPublisherPlacementsWebsiteIdRoute
   '/_authenticated/publisher/websites/$websiteId': typeof AuthenticatedPublisherWebsitesWebsiteIdRoute
+  '/api/public/creative/$': typeof ApiPublicCreativeSplatRoute
   '/api/public/pay/callback': typeof ApiPublicPayCallbackRoute
   '/api/v1/ad-zones/$id': typeof ApiV1AdZonesIdRoute
   '/api/v1/ads/$id': typeof ApiV1AdsIdRoute
@@ -1257,6 +1266,7 @@ export interface FileRouteTypes {
     | '/advertiser/campaigns/$campaignId'
     | '/publisher/placements/$websiteId'
     | '/publisher/websites/$websiteId'
+    | '/api/public/creative/$'
     | '/api/public/pay/callback'
     | '/api/v1/ad-zones/$id'
     | '/api/v1/ads/$id'
@@ -1377,6 +1387,7 @@ export interface FileRouteTypes {
     | '/advertiser/campaigns/$campaignId'
     | '/publisher/placements/$websiteId'
     | '/publisher/websites/$websiteId'
+    | '/api/public/creative/$'
     | '/api/public/pay/callback'
     | '/api/v1/ad-zones/$id'
     | '/api/v1/ads/$id'
@@ -1500,6 +1511,7 @@ export interface FileRouteTypes {
     | '/_authenticated/advertiser/campaigns/$campaignId'
     | '/_authenticated/publisher/placements/$websiteId'
     | '/_authenticated/publisher/websites/$websiteId'
+    | '/api/public/creative/$'
     | '/api/public/pay/callback'
     | '/api/v1/ad-zones/$id'
     | '/api/v1/ads/$id'
@@ -1567,6 +1579,7 @@ export interface RootRouteChildren {
   ApiWebhooksResendRoute: typeof ApiWebhooksResendRoute
   ApiWorkerEmailDeliveryRoute: typeof ApiWorkerEmailDeliveryRoute
   ApiWorkerImpressionFlushRoute: typeof ApiWorkerImpressionFlushRoute
+  ApiPublicCreativeSplatRoute: typeof ApiPublicCreativeSplatRoute
   ApiPublicPayCallbackRoute: typeof ApiPublicPayCallbackRoute
   ApiV1AdZonesIdRoute: typeof ApiV1AdZonesIdRoute
   ApiV1AdsIdRoute: typeof ApiV1AdsIdRoute
@@ -2287,6 +2300,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPublisherWebsitesWebsiteIdRouteImport
       parentRoute: typeof AuthenticatedPublisherRoute
     }
+    '/api/public/creative/$': {
+      id: '/api/public/creative/$'
+      path: '/api/public/creative/$'
+      fullPath: '/api/public/creative/$'
+      preLoaderRoute: typeof ApiPublicCreativeSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/pay/callback': {
       id: '/api/public/pay/callback'
       path: '/api/public/pay/callback'
@@ -2703,6 +2723,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWebhooksResendRoute: ApiWebhooksResendRoute,
   ApiWorkerEmailDeliveryRoute: ApiWorkerEmailDeliveryRoute,
   ApiWorkerImpressionFlushRoute: ApiWorkerImpressionFlushRoute,
+  ApiPublicCreativeSplatRoute: ApiPublicCreativeSplatRoute,
   ApiPublicPayCallbackRoute: ApiPublicPayCallbackRoute,
   ApiV1AdZonesIdRoute: ApiV1AdZonesIdRoute,
   ApiV1AdsIdRoute: ApiV1AdsIdRoute,

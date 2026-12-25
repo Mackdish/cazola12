@@ -141,12 +141,21 @@ export const Route = createFileRoute("/api/public/ad")({
         // used to reach this route (which may be a custom domain or alias).
         const origin = resolveAdServerOrigin(url.href);
         const isHouseAd = result.fillType === "house_ad";
+        const { deliverableCreativeUrl } = await import("@/lib/creative-url");
+        const { houseAdFallback } = await import("@/lib/ad-serving.server");
+        const fallback = isHouseAd
+          ? null
+          : await houseAdFallback(result.ad.display?.width, result.ad.display?.height).catch(
+              () => null,
+            );
         const body = {
           ok: true as const,
           requestId: result.requestId,
           ...(result.fillType ? { fillType: result.fillType } : {}),
           ad: {
             ...result.ad,
+            // Paid creatives load from TradeMall itself, not the rate-limited r2.dev address.
+            imageUrl: deliverableCreativeUrl(result.ad.imageUrl, origin),
             clickUrl: isHouseAd
               ? result.ad.clickUrl
               : `${origin}/api/public/click?t=${encodeURIComponent(result.token ?? "")}`,
@@ -156,6 +165,7 @@ export const Route = createFileRoute("/api/public/ad")({
             : {
                 impressionUrl: `${origin}/api/public/impression`,
                 token: result.token,
+                ...(fallback ? { fallback } : {}),
               }),
         };
 

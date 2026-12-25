@@ -1,8 +1,14 @@
 import { readEnv } from "@/lib/runtime-env.server";
 
 type R2PutOptions = { httpMetadata?: { contentType?: string } };
+export type R2ObjectLike = {
+  body: ReadableStream;
+  httpEtag?: string;
+  httpMetadata?: { contentType?: string };
+};
 type R2BucketLike = {
   put: (key: string, value: ArrayBuffer | Uint8Array, options?: R2PutOptions) => Promise<unknown>;
+  get: (key: string) => Promise<R2ObjectLike | null>;
   delete: (key: string) => Promise<void>;
 };
 
