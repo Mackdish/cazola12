@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/patterns/page-header";
 import { LoadingState, ErrorState } from "@/components/patterns/states";
 import { WorkspaceGuard } from "@/components/shell/workspace-guard";
+import { brandEmail } from "@/lib/email-layout";
 import { getEmailAdminData, saveEmailTemplate, setEmailAutomationEnabled, createEmailCampaignDraft, sendEmailCampaign, createEmailAutomation, scheduleEmailCampaign, updateEmailCampaignStatus, removeEmailSuppression, sendEmailTemplateTest, retryFailedEmail, retryFailedEmails } from "@/lib/email.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/email")({
@@ -97,7 +98,7 @@ function EmailWorkspace() {
         <Textarea rows={8} value={template.htmlBody} onChange={e => setTemplate(v => ({...v,htmlBody:e.target.value}))} />
         <Textarea rows={3} placeholder="Plain text fallback (optional)" value={template.textBody} onChange={e => setTemplate(v => ({...v,textBody:e.target.value}))} />
         <Button type="button" variant="outline" onClick={() => setPreviewOpen(v => !v)}>{previewOpen ? "Hide preview" : "Preview email"}</Button>
-        {previewOpen && <div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-medium">Subject: {template.subject || "(no subject)"}</p><iframe title="Email template preview" sandbox="" srcDoc={template.htmlBody.replace(/{{\s*firstName\s*}}/g, "TradeMall user")} className="h-80 w-full rounded-md bg-white" /></div>}
+        {previewOpen && <div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-medium">Subject: {template.subject || "(no subject)"}</p><iframe title="Email template preview" sandbox="" srcDoc={brandEmail({ bodyHtml: template.htmlBody.replace(/{{\s*firstName\s*}}/g, "TradeMall user"), title: template.subject })} className="h-80 w-full rounded-md bg-white" /></div>}
         <p className="text-xs text-muted-foreground">Variables use double braces, e.g. {"{{firstName}}"}. Values are HTML-escaped.</p>
         <Button disabled={saveTemplate.isPending} onClick={() => saveTemplate.mutate()}><Send className="mr-2 size-4" />{saveTemplate.isPending ? "Saving…" : "Save and activate"}</Button>
         {saveTemplate.error && <p className="text-sm text-destructive">{saveTemplate.error.message}</p>}
