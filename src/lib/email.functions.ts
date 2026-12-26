@@ -211,6 +211,21 @@ export const retryFailedEmail = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/**
+ * Sends due queued emails now. The per-minute scheduled job normally does
+ * this; when it isn't running, an admin can push the queue through here.
+ * Each click sends up to 25 emails.
+ */
+export const deliverQueuedEmailsNow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertEmailAdmin(context.userId, context.supabase);
+    const { isEmailDeliveryConfigured, processEmailQueue } = await import("@/lib/email-delivery.server");
+    if (!isEmailDeliveryConfigured()) throw new Error("Email sending is switched off: RESEND_API_KEY is not set.");
+    const result = await processEmailQueue(25);
+    return { claimed: result.claimed, sent: result.sent, failed: result.failed, skipped: result.skipped };
+  });
+
 export const retryFailedEmails = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: unknown) => z.object({ limit: z.number().int().min(1).max(100).default(50) }).parse(data))
