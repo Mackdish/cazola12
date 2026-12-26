@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/patterns/page-header";
 import { LoadingState, ErrorState } from "@/components/patterns/states";
 import { WorkspaceGuard } from "@/components/shell/workspace-guard";
-import { getEmailAdminData, saveEmailTemplate, setEmailAutomationEnabled, createEmailCampaignDraft, sendEmailCampaign, createEmailAutomation, scheduleEmailCampaign, updateEmailCampaignStatus, removeEmailSuppression, sendEmailTemplateTest, retryFailedEmail, retryFailedEmails } from "@/lib/email.functions";
+import { getEmailAdminData, saveEmailTemplate, setEmailAutomationEnabled, createEmailCampaignDraft, sendEmailCampaign, createEmailAutomation, scheduleEmailCampaign, updateEmailCampaignStatus, removeEmailSuppression, sendEmailTemplateTest, retryFailedEmail, retryFailedEmails, deliverQueuedEmailsNow } from "@/lib/email.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/email")({
   head: () => ({ meta: [{ title: "Email — Platform Admin — TradeMall" }, { name: "robots", content: "noindex" }] }),
@@ -35,6 +35,7 @@ function EmailWorkspace() {
   const scheduleCampaign = useMutation({ mutationFn: (campaignId: string) => scheduleEmailCampaign({ data: { campaignId, scheduledAt: new Date(scheduleAt).toISOString() } }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
   const changeCampaignStatus = useMutation({ mutationFn: (input: {campaignId:string;status:"paused"|"cancelled"}) => updateEmailCampaignStatus({ data: input }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
   const retryOne = useMutation({ mutationFn: (id: string) => retryFailedEmail({ data: { id } }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
+  const sendQueued = useMutation({ mutationFn: () => deliverQueuedEmailsNow(), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
   const retryBatch = useMutation({ mutationFn: () => retryFailedEmails({ data: { limit: 100 } }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
   const removeSuppression = useMutation({ mutationFn: (email:string) => removeEmailSuppression({ data: {email} }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
   const toggleAutomation = useMutation({ mutationFn: (input: { id: string; enabled: boolean }) => setEmailAutomationEnabled({ data: input }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
@@ -74,6 +75,7 @@ function EmailWorkspace() {
       <Metric title="Failed" value={data.metrics.failed} note="Terminal failures" />
       <Metric title="Suppressed" value={data.metrics.suppressed} note="Bounced or complained" />
       <Card className="sm:col-span-2 xl:col-span-4"><CardHeader><CardTitle className="text-base">Delivery setup</CardTitle></CardHeader><CardContent className="space-y-2 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 pb-1"><Button size="sm" disabled={sendQueued.isPending || !data.metrics.queued} onClick={() => sendQueued.mutate()}>{sendQueued.isPending ? "Sending…" : `Send queued emails now${data.metrics.queued ? ` (${Math.min(25, data.metrics.queued)})` : ""}`}</Button>{sendQueued.data ? <span className="text-foreground">Sent {sendQueued.data.sent}{sendQueued.data.failed ? `, failed ${sendQueued.data.failed}` : ""}{sendQueued.data.skipped ? `, skipped ${sendQueued.data.skipped}` : ""}.</span> : null}{sendQueued.error ? <span className="text-destructive">{sendQueued.error instanceof Error ? sendQueued.error.message : "Couldn't send the queue."}</span> : null}<span>Use this when emails are stuck in Queued: the scheduled job normally sends them every minute.</span></div>
         <p>Queue worker: POST /api/worker/email-delivery (Bearer EMAIL_WORKER_SECRET)</p>
         <p>Resend webhook: POST /api/webhooks/resend (signed with RESEND_WEBHOOK_SECRET)</p>
         <p>Schedule the worker every minute. Marketing messages require an explicit email_preferences consent record.</p>
