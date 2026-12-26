@@ -2,6 +2,7 @@ import { Resend } from "resend";
 import { createHmac } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { readEnv } from "@/lib/runtime-env.server";
+import { brandEmail } from "@/lib/email-layout";
 
 type EmailInput = {
   to: string; userId?: string | null; templateSlug: string;
@@ -199,9 +200,13 @@ export async function processEmailQueue(batchSize = 25) {
       const unsubscribeUrl = job.category === "marketing" && job.user_id
         ? createUnsubscribeUrl(job.user_id, email) : undefined;
       const renderedHtml = render(template.html_body, { ...values, unsubscribeUrl });
-      const html = unsubscribeUrl
-        ? renderedHtml + `<div style="font:12px Arial,sans-serif;color:#777;margin-top:28px"><p>You received this because you opted in to TradeMall updates.</p><p><a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a></p></div>`
-        : renderedHtml;
+      // Every email goes out in the TradeMall frame (logo, colours, footer,
+      // and the unsubscribe link for marketing).
+      const html = brandEmail({
+        bodyHtml: renderedHtml,
+        unsubscribeUrl,
+        title: job.subject_override || render(template.subject, values),
+      });
       const renderedText = template.text_body ? render(template.text_body, { ...values, unsubscribeUrl }) : undefined;
       const response = await getResend().emails.send({
         from: fromAddress(),
@@ -260,7 +265,10 @@ export async function sendTemplateTestEmail(templateSlug: string, recipient: str
   const response = await getResend().emails.send({
     from: fromAddress(),
     to: [recipient], subject: "[TEST] " + render(template.subject, sample),
-    html: render(template.html_body, sample),
+    html: brandEmail({
+      bodyHtml: render(template.html_body, sample),
+      title: render(template.subject, sample),
+    }),
     ...(template.text_body ? { text: render(template.text_body, sample) } : {}),
   });
   if (response.error) throw new Error(response.error.message);
