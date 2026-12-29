@@ -55,7 +55,14 @@ describe("publisher SDK — creative auto-sizing", () => {
       return root;
     };
     // Browser APIs the SDK touches that jsdom lacks.
-    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} unobserve() {} });
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      },
+    );
     Object.defineProperty(navigator, "sendBeacon", { value: () => true, configurable: true });
   });
 
@@ -79,6 +86,16 @@ describe("publisher SDK — creative auto-sizing", () => {
     expect(imgs[1]!.alt).toBe("Test ad");
   });
 
+  it("draws in front of the page and reserves the ad's height", async () => {
+    const { root } = await runSdk(
+      payload({ width: 300, height: 250, display: { width: 300, height: 250, fit: "cover" } }),
+    );
+    const css = root.querySelector("style")?.textContent ?? "";
+    expect(css).toContain(":host{display:block;position:relative;z-index:2147483645}");
+    const host = document.querySelector<HTMLElement>("[data-trademall-zone]")!;
+    expect(host.style.minHeight).toBe("250px");
+  });
+
   it("fills the box edge-to-edge (no backdrop) when the fit is cover", async () => {
     const { box, imgs } = await runSdk(
       payload({ width: 728, height: 90, display: { width: 728, height: 90, fit: "cover" } }),
@@ -89,7 +106,9 @@ describe("publisher SDK — creative auto-sizing", () => {
   });
 
   it("includes the sized-box CSS (cover/contain/blur) in the shadow root", async () => {
-    const { root } = await runSdk(payload({ display: { width: 300, height: 250, fit: "contain" } }));
+    const { root } = await runSdk(
+      payload({ display: { width: 300, height: 250, fit: "contain" } }),
+    );
     const css = root.querySelector("style")?.textContent ?? "";
     expect(css).toContain("object-fit:cover");
     expect(css).toContain("object-fit:contain");

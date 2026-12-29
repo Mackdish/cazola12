@@ -136,7 +136,7 @@ function VerifyStep({ organization: _organization, onComplete }: { organization:
 function PlacementsStep() {
   return <Card className="shadow-none"><CardHeader><CardTitle className="text-base">Choose where ads appear</CardTitle><CardDescription>This is the new TradeMall placement workflow. You choose locations — TradeMall handles the technical placement.</CardDescription></CardHeader><CardContent className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-2">
-      {["Top of page", "Top of article", "Between paragraphs", "Sidebar", "Bottom of article", "Mobile sticky"].map((placement) => <div key={placement} className="rounded-lg border p-4"><p className="text-sm font-medium">{placement}</p><p className="mt-1 text-xs text-muted-foreground">Available in the placement manager.</p></div>)}
+      {["Top of page", "Top of article", "Between paragraphs", "Sidebar", "Bottom of article", "Mobile anchor", "Desktop anchor"].map((placement) => <div key={placement} className="rounded-lg border p-4"><p className="text-sm font-medium">{placement}</p><p className="mt-1 text-xs text-muted-foreground">Available in the placement manager.</p></div>)}
     </div>
     <div className="rounded-lg border border-primary/20 bg-primary/5 p-4"><p className="text-sm font-medium">Placement controls are coming next</p><p className="mt-1 text-sm text-muted-foreground">Phase 2 will let you activate these locations from the dashboard without creating HTML snippets for each one.</p></div>
     <div className="flex flex-wrap gap-2"><Button asChild><Link to="/publisher/websites">Manage website</Link></Button><Button asChild variant="ghost"><Link to="/publisher">Go to dashboard</Link></Button></div>

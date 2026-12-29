@@ -3161,6 +3161,8 @@ export type Database = {
         | "970x250"
         | "320x50"
         | "320x100"
+        | "160x600"
+        | "300x600"
         | "responsive"
       ad_load_level: "low" | "balanced" | "high"
       ad_refresh_mode: "none" | "time_based" | "scroll_based"
@@ -3382,6 +3384,8 @@ export const Constants = {
         "970x250",
         "320x50",
         "320x100",
+        "160x600",
+        "300x600",
         "responsive",
       ],
       ad_load_level: ["low", "balanced", "high"],

@@ -90,3 +90,68 @@ export function verifyServedToken(token: string | null | undefined): ServedToken
     return null;
   }
 }
+
+// ------------------------------------------------------------- house ads
+
+/**
+ * House ads (TradeMall's own adverts filling empty slots) carry their own
+ * token so their impressions and clicks can be recorded for the publisher's
+ * dashboard. It is a different shape, prefixed "h." and signed under a
+ * separate label, so it can never pass verifyServedToken() and so can never
+ * reach billing, campaign spend or publisher earnings.
+ */
+export type HouseTokenPayload = {
+  kind: "house";
+  rid: string;
+  houseAdId: string;
+  publisherId: string;
+  websiteId: string;
+  zoneId: string;
+  device: string;
+  country: string | null;
+  /** Expiry, epoch seconds. */
+  exp: number;
+};
+
+const HOUSE_PREFIX = "h.";
+
+function signHouse(body: string): string {
+  return createHmac("sha256", secret()).update(`house.${body}`).digest("base64url");
+}
+
+export function isHouseToken(token: string | null | undefined): boolean {
+  return typeof token === "string" && token.startsWith(HOUSE_PREFIX);
+}
+
+export function issueHouseToken(payload: Omit<HouseTokenPayload, "exp" | "kind">): string {
+  const full: HouseTokenPayload = {
+    kind: "house",
+    ...payload,
+    exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS,
+  };
+  const body = b64url(JSON.stringify(full));
+  return `${HOUSE_PREFIX}${body}.${signHouse(body)}`;
+}
+
+export function verifyHouseToken(token: string | null | undefined): HouseTokenPayload | null {
+  if (!isHouseToken(token) || token!.length > 2048) return null;
+  const [body, signature] = token!.slice(HOUSE_PREFIX.length).split(".");
+  if (!body || !signature) return null;
+
+  const expected = signHouse(body);
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+
+  try {
+    const payload = JSON.parse(
+      Buffer.from(body, "base64url").toString("utf8"),
+    ) as HouseTokenPayload;
+    if (payload?.kind !== "house" || !payload.rid || !payload.houseAdId || !payload.exp)
+      return null;
+    if (payload.exp < Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}

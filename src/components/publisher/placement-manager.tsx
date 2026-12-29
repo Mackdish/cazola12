@@ -17,6 +17,8 @@ const iconMap = {
   sidebar: PanelRight,
   bottom_article: ArrowDownToLine,
   mobile_sticky: Smartphone,
+  desktop_anchor: Monitor,
+  sidebar_skyscraper: PanelRight,
 } as const;
 
 const formats = [
@@ -27,6 +29,8 @@ const formats = [
   { value: "970x250", label: "970 × 250" },
   { value: "320x50", label: "320 × 50" },
   { value: "320x100", label: "320 × 100" },
+  { value: "160x600", label: "160 × 600 (skyscraper)" },
+  { value: "300x600", label: "300 × 600 (half-page)" },
 ];
 
 type Props = { websiteId: string; ready: boolean };

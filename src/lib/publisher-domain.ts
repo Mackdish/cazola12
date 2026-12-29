@@ -65,6 +65,20 @@ export const AD_FORMATS: Array<{
     description: "Taller mobile unit.",
   },
   {
+    format: "160x600",
+    label: "Wide skyscraper",
+    width: 160,
+    height: 600,
+    description: "Tall desktop sidebar unit that can stay in view while scrolling.",
+  },
+  {
+    format: "300x600",
+    label: "Half-page",
+    width: 300,
+    height: 600,
+    description: "Large desktop sidebar unit with room for a strong message.",
+  },
+  {
     format: "responsive",
     label: "Responsive",
     width: null,

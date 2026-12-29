@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/patterns/page-header";
 import { LoadingState, ErrorState } from "@/components/patterns/states";
 import { WorkspaceGuard } from "@/components/shell/workspace-guard";
-import { getEmailAdminData, saveEmailTemplate, setEmailAutomationEnabled, createEmailCampaignDraft, sendEmailCampaign, createEmailAutomation, scheduleEmailCampaign, updateEmailCampaignStatus, removeEmailSuppression, sendEmailTemplateTest, retryFailedEmail, retryFailedEmails } from "@/lib/email.functions";
+import { brandEmail } from "@/lib/email-layout";
+import { getEmailAdminData, saveEmailTemplate, setEmailAutomationEnabled, createEmailCampaignDraft, sendEmailCampaign, createEmailAutomation, scheduleEmailCampaign, updateEmailCampaignStatus, removeEmailSuppression, sendEmailTemplateTest, retryFailedEmail, retryFailedEmails, deliverQueuedEmailsNow } from "@/lib/email.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/email")({
   head: () => ({ meta: [{ title: "Email — Platform Admin — TradeMall" }, { name: "robots", content: "noindex" }] }),
@@ -35,6 +36,7 @@ function EmailWorkspace() {
   const scheduleCampaign = useMutation({ mutationFn: (campaignId: string) => scheduleEmailCampaign({ data: { campaignId, scheduledAt: new Date(scheduleAt).toISOString() } }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
   const changeCampaignStatus = useMutation({ mutationFn: (input: {campaignId:string;status:"paused"|"cancelled"}) => updateEmailCampaignStatus({ data: input }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
   const retryOne = useMutation({ mutationFn: (id: string) => retryFailedEmail({ data: { id } }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
+  const sendQueued = useMutation({ mutationFn: () => deliverQueuedEmailsNow(), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
   const retryBatch = useMutation({ mutationFn: () => retryFailedEmails({ data: { limit: 100 } }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
   const removeSuppression = useMutation({ mutationFn: (email:string) => removeEmailSuppression({ data: {email} }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
   const toggleAutomation = useMutation({ mutationFn: (input: { id: string; enabled: boolean }) => setEmailAutomationEnabled({ data: input }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-email-workspace"] }) });
@@ -49,12 +51,23 @@ function EmailWorkspace() {
   ] as const;
   return <WorkspaceGuard workspace="admin">
     <PageHeader eyebrow="Platform Admin" title="Email workspace" description="Manage transactional notifications, lifecycle automations, broadcasts and delivery health." />
+    {!data.delivery.configured ? (
+      <div role="alert" className="mb-4 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">
+        <p className="font-semibold text-destructive">Email sending is switched off</p>
+        <p className="mt-1 text-muted-foreground">RESEND_API_KEY isn't set on the live server, so emails are queued but never sent. Add it in Cloudflare (Workers &amp; Pages → your Worker → Settings → Variables and Secrets) and redeploy.</p>
+      </div>
+    ) : data.delivery.stuckCount > 0 ? (
+      <div role="alert" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+        <p className="font-semibold">{data.delivery.stuckCount} email{data.delivery.stuckCount === 1 ? " has" : "s have"} been waiting more than 10 minutes</p>
+        <p className="mt-1 text-muted-foreground">New emails are sent straight away, but retries and scheduled broadcasts depend on the every-minute background job, which doesn't seem to be running. Check Cron Triggers on the Worker in Cloudflare.{data.delivery.oldestStuckAt ? ` Oldest has waited since ${new Date(data.delivery.oldestStuckAt).toLocaleString("en-KE")}.` : ""}</p>
+      </div>
+    ) : null}
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>Updated {query.dataUpdatedAt ? new Date(query.dataUpdatedAt).toLocaleTimeString() : "—"} · Auto-refreshes every 30 seconds</span><Button size="sm" variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>{query.isFetching ? "Refreshing…" : "Refresh now"}</Button></div>
     <div className="flex flex-wrap gap-2 border-b pb-3">
       {tabs.map(([key,label,Icon]) => <Button key={key} size="sm" variant={tab === key ? "default" : "outline"} onClick={() => setTab(key)}><Icon className="mr-2 size-4" />{label}</Button>)}
     </div>
     {tab === "overview" && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric title="Queued" value={data.metrics.queued} note="Waiting for worker" />
+      <Metric title="Queued" value={data.metrics.queued} note={data.delivery.lastSentAt ? `Waiting to send · last sent ${new Date(data.delivery.lastSentAt).toLocaleString("en-KE")}` : "Waiting to send · nothing sent yet"} />
       <Metric title="Sent" value={data.metrics.sent} note="Accepted by Resend" />
       <Metric title="Delivered" value={data.metrics.delivered} note="Confirmed by Resend webhook" />
       <Metric title="Bounced" value={data.metrics.bounced} note="Rejected by recipient mail servers" />
@@ -63,6 +76,7 @@ function EmailWorkspace() {
       <Metric title="Failed" value={data.metrics.failed} note="Terminal failures" />
       <Metric title="Suppressed" value={data.metrics.suppressed} note="Bounced or complained" />
       <Card className="sm:col-span-2 xl:col-span-4"><CardHeader><CardTitle className="text-base">Delivery setup</CardTitle></CardHeader><CardContent className="space-y-2 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 pb-1"><Button size="sm" disabled={sendQueued.isPending || !data.metrics.queued} onClick={() => sendQueued.mutate()}>{sendQueued.isPending ? "Sending…" : `Send queued emails now${data.metrics.queued ? ` (${Math.min(25, data.metrics.queued)})` : ""}`}</Button>{sendQueued.data ? <span className="text-foreground">Sent {sendQueued.data.sent}{sendQueued.data.failed ? `, failed ${sendQueued.data.failed}` : ""}{sendQueued.data.skipped ? `, skipped ${sendQueued.data.skipped}` : ""}.</span> : null}{sendQueued.error ? <span className="text-destructive">{sendQueued.error instanceof Error ? sendQueued.error.message : "Couldn't send the queue."}</span> : null}<span>Use this when emails are stuck in Queued: the scheduled job normally sends them every minute.</span></div>
         <p>Queue worker: POST /api/worker/email-delivery (Bearer EMAIL_WORKER_SECRET)</p>
         <p>Resend webhook: POST /api/webhooks/resend (signed with RESEND_WEBHOOK_SECRET)</p>
         <p>Schedule the worker every minute. Marketing messages require an explicit email_preferences consent record.</p>
@@ -86,7 +100,7 @@ function EmailWorkspace() {
         <Textarea rows={8} value={template.htmlBody} onChange={e => setTemplate(v => ({...v,htmlBody:e.target.value}))} />
         <Textarea rows={3} placeholder="Plain text fallback (optional)" value={template.textBody} onChange={e => setTemplate(v => ({...v,textBody:e.target.value}))} />
         <Button type="button" variant="outline" onClick={() => setPreviewOpen(v => !v)}>{previewOpen ? "Hide preview" : "Preview email"}</Button>
-        {previewOpen && <div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-medium">Subject: {template.subject || "(no subject)"}</p><iframe title="Email template preview" sandbox="" srcDoc={template.htmlBody.replace(/{{\s*firstName\s*}}/g, "TradeMall user")} className="h-80 w-full rounded-md bg-white" /></div>}
+        {previewOpen && <div className="space-y-2 rounded-lg border p-3"><p className="text-sm font-medium">Subject: {template.subject || "(no subject)"}</p><iframe title="Email template preview" sandbox="" srcDoc={brandEmail({ bodyHtml: template.htmlBody.replace(/{{\s*firstName\s*}}/g, "TradeMall user"), title: template.subject })} className="h-80 w-full rounded-md bg-white" /></div>}
         <p className="text-xs text-muted-foreground">Variables use double braces, e.g. {"{{firstName}}"}. Values are HTML-escaped.</p>
         <Button disabled={saveTemplate.isPending} onClick={() => saveTemplate.mutate()}><Send className="mr-2 size-4" />{saveTemplate.isPending ? "Saving…" : "Save and activate"}</Button>
         {saveTemplate.error && <p className="text-sm text-destructive">{saveTemplate.error.message}</p>}

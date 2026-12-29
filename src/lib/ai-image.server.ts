@@ -51,6 +51,9 @@ function aspectRatioForFormat(format: string): string {
     case "300x250":
     case "336x280":
       return "5:4";
+    case "160x600":
+    case "300x600":
+      return "9:16";
     case "responsive":
     default:
       return "1:1";

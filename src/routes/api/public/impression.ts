@@ -41,7 +41,44 @@ export const Route = createFileRoute("/api/public/impression")({
           token = null;
         }
 
-        const { verifyServedToken } = await import("@/lib/ad-token.server");
+        const { verifyServedToken, isHouseToken, verifyHouseToken } =
+          await import("@/lib/ad-token.server");
+
+        // House ads: counted for the publisher's dashboard only, never billed.
+        if (typeof token === "string" && isHouseToken(token)) {
+          const house = verifyHouseToken(token);
+          if (!house) {
+            return new Response(JSON.stringify({ ok: false }), {
+              status: 401,
+              headers: JSON_HEADERS,
+            });
+          }
+          const geo = extractGeoAndBotScore(request);
+          try {
+            await checkRateLimit(
+              supabaseAdmin as unknown as Parameters<typeof checkRateLimit>[0],
+              getRateLimitConfig("impression"),
+              geo.ipAddress,
+            );
+          } catch (error) {
+            if (!(error instanceof RateLimitUnavailableError)) {
+              return new Response(JSON.stringify({ ok: false, reason: "rate_limited" }), {
+                status: 429,
+                headers: { ...JSON_HEADERS, "Retry-After": "60" },
+              });
+            }
+          }
+          const { recordHouseAdEvent } = await import("@/lib/ad-serving.server");
+          const outcome = await recordHouseAdEvent(house, "impression", {
+            isLikelyBot: geo.isLikelyBot,
+            country: geo.country,
+          });
+          return new Response(JSON.stringify({ ok: outcome === "recorded", outcome }), {
+            status: outcome === "recorded" ? 200 : 500,
+            headers: JSON_HEADERS,
+          });
+        }
+
         const payload = typeof token === "string" ? verifyServedToken(token) : null;
         if (!payload) {
           return new Response(JSON.stringify({ ok: false }), {

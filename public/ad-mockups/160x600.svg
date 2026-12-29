@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 600" width="160" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1226"/>
+      <stop offset="1" stop-color="#273c87"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="600" fill="url(#bg)" rx="12"/>
+  <rect x="20" y="24" width="120" height="120" fill="#0d1535" rx="10"/>
+  <rect x="34" y="40" width="92" height="88" fill="#1a2350" rx="8"/>
+  <text x="80" y="92" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#ffffff">GTD</text>
+  <text x="80" y="210" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#ffffff">GROW</text>
+  <text x="80" y="240" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#ffffff">YOUR</text>
+  <text x="80" y="270" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#a5b4fc">BUSINESS</text>
+  <text x="80" y="318" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#c7d2fe">Reach local</text>
+  <text x="80" y="336" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#c7d2fe">audiences</text>
+  <circle cx="80" cy="430" r="44" fill="#4f46e5" opacity="0.22"/>
+  <circle cx="80" cy="430" r="24" fill="#6366f1" opacity="0.5"/>
+  <rect x="18" y="520" width="124" height="40" fill="#ffffff" rx="10"/>
+  <text x="80" y="545" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#0f1b3d">GET STARTED</text>
+</svg>

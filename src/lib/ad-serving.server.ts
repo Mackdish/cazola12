@@ -8,6 +8,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { parseSchedule, type RequestSignals } from "@/lib/advertiser-domain";
 import { computeCreativeDisplay, type CreativeDisplay } from "@/lib/creative-fit";
+import { houseAdFormat, pickHouseAd, type HouseAdRow } from "@/lib/house-ads-domain";
 import {
   FORMAT_SIZES,
   classifyUserAgent,
@@ -543,7 +544,16 @@ async function serveAdInner(input: AdRequestInput): Promise<AdResponse> {
     // campaign approved and active/approved, and a format matching the zone.
     console.warn("[ad] no_candidates", { zone: input.zoneKey, zoneFormat: zone.zoneFormat });
     console.debug("[ad] serve_total_ms", Date.now() - t0);
-    return { ok: false, reason: "no_ad" };
+    return (
+      (await houseAdFill(input.requestId, zone.zoneFormat, "no_candidates", input.zoneKey, {
+        zone,
+        device: agent.device,
+        country: input.country,
+      })) ?? {
+        ok: false,
+        reason: "no_ad",
+      }
+    );
   }
 
   const { fundedOrganizationIds } = await import("@/lib/billing-charge.server");
@@ -562,7 +572,16 @@ async function serveAdInner(input: AdRequestInput): Promise<AdResponse> {
       organizationIds: [...new Set(candidates.map((c) => c.organizationId))],
     });
     console.debug("[ad] serve_total_ms", Date.now() - t0);
-    return { ok: false, reason: "no_ad" };
+    return (
+      (await houseAdFill(input.requestId, zone.zoneFormat, "no_funded_candidates", input.zoneKey, {
+        zone,
+        device: agent.device,
+        country: input.country,
+      })) ?? {
+        ok: false,
+        reason: "no_ad",
+      }
+    );
   }
 
   const { checkFrequencyCap } = await import("@/lib/frequency-cap.server");
@@ -641,7 +660,16 @@ async function serveAdInner(input: AdRequestInput): Promise<AdResponse> {
 
   if (!winner || !creative) {
     console.debug("[ad] serve_total_ms", Date.now() - t0);
-    return { ok: false, reason: "no_ad" };
+    return (
+      (await houseAdFill(input.requestId, zone.zoneFormat, "no_winner", input.zoneKey, {
+        zone,
+        device: agent.device,
+        country: input.country,
+      })) ?? {
+        ok: false,
+        reason: "no_ad",
+      }
+    );
   }
 
   const token = issueServedToken({
@@ -681,32 +709,129 @@ async function serveAdInner(input: AdRequestInput): Promise<AdResponse> {
   };
 }
 
-async function loadHouseAd(): Promise<{
-  creativeUrl: string;
-  clickUrl: string;
-  format: string;
-  width: number | null;
-  height: number | null;
-} | null> {
-  try {
-    const { data, error } = await supabaseAdmin
-      .from("house_ads")
-      .select("creative_url, click_url")
-      .eq("active", true)
-      .limit(1)
-      .maybeSingle();
+// Active house ads, cached briefly per isolate: they change rarely and are read
+// on every unfilled request.
+let houseAdCache: { at: number; rows: HouseAdRow[] } | null = null;
 
-    if (error || !data) return null;
-    return {
-      creativeUrl: data.creative_url,
-      clickUrl: data.click_url,
-      format: "300x250",
-      width: 300,
-      height: 250,
-    };
+/** Test hook: forget cached house ads so the next request reloads them. */
+export function resetHouseAdCache(): void {
+  houseAdCache = null;
+}
+const HOUSE_AD_TTL_MS = 60_000;
+
+async function loadHouseAds(): Promise<HouseAdRow[]> {
+  if (houseAdCache && Date.now() - houseAdCache.at < HOUSE_AD_TTL_MS) return houseAdCache.rows;
+  try {
+    // Newer columns than the generated types.
+    const { data, error } = await (
+      supabaseAdmin as unknown as {
+        from: (t: string) => {
+          select: (c: string) => {
+            eq: (c: string, v: boolean) => Promise<{ data: unknown; error: unknown }>;
+          };
+        };
+      }
+    )
+      .from("house_ads")
+      .select("id, name, creative_url, click_url, width, height, alt_text, weight")
+      .eq("active", true);
+    if (error || !Array.isArray(data)) return houseAdCache?.rows ?? [];
+    const rows = (data as Record<string, unknown>[]).map((r) => ({
+      id: String(r["id"]),
+      name: (r["name"] as string | null) ?? null,
+      creativeUrl: String(r["creative_url"] ?? ""),
+      clickUrl: String(r["click_url"] ?? ""),
+      // Legacy rows without a size were always served as 300x250.
+      width: r["width"] == null ? 300 : Number(r["width"]),
+      height: r["height"] == null ? 250 : Number(r["height"]),
+      altText: (r["alt_text"] as string | null) ?? null,
+      weight: r["weight"] == null ? 1 : Number(r["weight"]),
+    }));
+    houseAdCache = { at: Date.now(), rows };
+    return rows;
   } catch {
-    return null;
+    return houseAdCache?.rows ?? [];
   }
+}
+
+/**
+ * A house ad the SDK swaps in if a paid creative's image fails to load, so a
+ * broken image never leaves a blank slot. Sized to the box the paid ad was
+ * given; null when no house ad fits.
+ */
+export async function houseAdFallback(
+  width: number | null | undefined,
+  height: number | null | undefined,
+): Promise<{ houseAdId: string; imageUrl: string; clickUrl: string; alt: string } | null> {
+  // An unknown size simply matches no exact-size house ad.
+  const format = (width && height ? `${width}x${height}` : "responsive") as ZoneContext["zoneFormat"];
+  const ads = await loadHouseAds();
+  const houseAd = pickHouseAd(ads, format) ?? pickHouseAd(ads, "responsive");
+  if (!houseAd) return null;
+  return {
+    houseAdId: houseAd.id,
+    imageUrl: houseAd.creativeUrl,
+    clickUrl: houseAd.clickUrl,
+    alt: houseAd.altText || "Advertisement",
+  };
+}
+
+/** Fill an otherwise-empty zone with a TradeMall house ad (no charge, no earnings). */
+/** Who a house ad was shown to, so its impression and click can be recorded. */
+type HouseAdTracking = { zone: ZoneContext; device: string; country: string | null };
+
+async function houseAdFill(
+  requestId: string,
+  zoneFormat: ZoneContext["zoneFormat"] | null,
+  reason: string,
+  zoneKey: string,
+  tracking?: HouseAdTracking,
+): Promise<AdResponse | null> {
+  const houseAd = pickHouseAd(await loadHouseAds(), zoneFormat);
+  if (!houseAd) return null;
+  const format = houseAdFormat(houseAd);
+  console.debug("[ad] house_ad_served", { zone: zoneKey, reason, houseAd: houseAd.id });
+  // Tracked house ads report impressions and clicks to the publisher's
+  // dashboard (never billed). Untracked when the zone is unknown (serve error).
+  let token: string | undefined;
+  if (tracking) {
+    try {
+      const { issueHouseToken } = await import("@/lib/ad-token.server");
+      token = issueHouseToken({
+        rid: requestId,
+        houseAdId: houseAd.id,
+        publisherId: tracking.zone.publisherId,
+        websiteId: tracking.zone.websiteId,
+        zoneId: tracking.zone.zoneId,
+        device: tracking.device,
+        country: tracking.country,
+      });
+    } catch (error) {
+      console.warn("[ad] house_ad_token_failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return {
+    ok: true,
+    requestId,
+    fillType: "house_ad",
+    ...(token ? { token } : {}),
+    ad: {
+      format,
+      width: houseAd.width,
+      height: houseAd.height,
+      display: computeCreativeDisplay({
+        zoneFormat: zoneFormat ?? format,
+        adFormat: format,
+        naturalWidth: houseAd.width,
+        naturalHeight: houseAd.height,
+      }),
+      imageUrl: houseAd.creativeUrl,
+      alt: houseAd.altText || "Advertisement",
+      clickUrl: houseAd.clickUrl,
+    },
+  };
 }
 
 export async function serveAd(input: AdRequestInput): Promise<AdResponse> {
@@ -747,26 +872,63 @@ export async function serveAd(input: AdRequestInput): Promise<AdResponse> {
       error: error instanceof Error ? error.message : String(error),
     });
 
-    const houseAd = await loadHouseAd();
-    if (houseAd) {
-      console.debug("[ad] house_ad_served", { zone: input.zoneKey, reason: isTimeout ? "timeout" : "error" });
-      return {
-        ok: true,
-        requestId: input.requestId,
-        fillType: "house_ad",
-        ad: {
-          format: houseAd.format,
-          width: houseAd.width,
-          height: houseAd.height,
-          imageUrl: houseAd.creativeUrl,
-          alt: "Advertisement",
-          clickUrl: houseAd.clickUrl,
-        },
-      };
-    }
+    // Zone format is unknown here (serving failed part-way), so prefer a rectangle.
+    const houseAd = await houseAdFill(
+      input.requestId,
+      null,
+      isTimeout ? "timeout" : "error",
+      input.zoneKey,
+    );
+    if (houseAd) return houseAd;
 
     return { ok: false, reason: isTimeout ? "serve_timeout" : "no_ad" };
   }
+}
+
+/**
+ * Records a house-ad impression or click for the publisher's dashboard.
+ * Never touches billing tables: house ads are free fill and earn nothing.
+ * Idempotent per (request_id, event_type).
+ */
+export async function recordHouseAdEvent(
+  payload: import("@/lib/ad-token.server").HouseTokenPayload,
+  eventType: "impression" | "click",
+  context: { isLikelyBot?: boolean; country?: string | null },
+): Promise<"recorded" | "failed"> {
+  const db = supabaseAdmin as unknown as {
+    from: (t: string) => {
+      upsert: (
+        row: Record<string, unknown>,
+        opts: { onConflict: string; ignoreDuplicates: boolean },
+      ) => PromiseLike<{ error: { message?: string } | null }>;
+    };
+  };
+  const { error } = await db.from("house_ad_events").upsert(
+    {
+      event_type: eventType,
+      request_id: payload.rid,
+      house_ad_id: payload.houseAdId,
+      ad_zone_id: payload.zoneId,
+      website_id: payload.websiteId,
+      publisher_id: payload.publisherId,
+      device_type: payload.device,
+      country: context.country ?? payload.country,
+      is_likely_bot: Boolean(context.isLikelyBot),
+    },
+    { onConflict: "request_id,event_type", ignoreDuplicates: true },
+  );
+  if (error) {
+    console.error("[ad] house_ad_event_failed", { eventType, error: error.message });
+    return "failed";
+  }
+  return "recorded";
+}
+
+/** Where a house-ad click goes: the house ad's own link, or the homepage if it's gone. */
+export async function houseAdDestination(houseAdId: string): Promise<string> {
+  const houseAd = (await loadHouseAds()).find((ad) => ad.id === houseAdId);
+  const url = houseAd?.clickUrl;
+  return url && /^https:\/\//.test(url) ? url : "https://trademall.co.ke";
 }
 
 /** Idempotent: the unique index on request_id absorbs duplicate beacons. */
@@ -838,6 +1000,19 @@ export async function recordImpression(
     if (buffered) {
       // The flush worker owns billing for buffered events. Do not consume the
       // visitor's frequency cap until that billing step succeeds.
+      //
+      // Drain the buffer now instead of waiting for the per-minute cron: if
+      // the Worker's scheduled trigger isn't running, buffered impressions
+      // would otherwise never reach the database, reports or billing. The
+      // stream's consumer group makes concurrent flushes safe.
+      try {
+        const { flushImpressionBatch } = await import("@/lib/impression-buffer.server");
+        await flushImpressionBatch();
+      } catch (error) {
+        console.warn("[impression-buffer] inline flush failed; cron will retry", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
       return "recorded";
     }
 

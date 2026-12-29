@@ -158,6 +158,44 @@ function Page() {
         />
       </div>
 
+      {data.houseAds ? (
+        <section className="mt-6 space-y-3" aria-labelledby="house-ads-heading">
+          <div>
+            <h2 id="house-ads-heading" className="text-sm font-semibold">
+              TradeMall house ads
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Shown in your ad slots when no paid ad was available, so your slots are never empty.
+              They're counted here but not paid, so they aren't included in the totals above.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <MetricCard
+              label="House ad impressions"
+              value={data.houseAds.impressions}
+              hint="Selected period"
+            />
+            <MetricCard
+              label="House ad clicks"
+              value={data.houseAds.clicks}
+              hint="Selected period"
+            />
+            <MetricCard
+              label="House ad CTR"
+              value={data.houseAds.ctr}
+              hint="Click-through rate"
+              format="percent"
+            />
+            <MetricCard
+              label="House ad earnings"
+              value={0}
+              hint="House ads are unpaid fill"
+              format="currency"
+            />
+          </div>
+        </section>
+      ) : null}
+
       <Tabs defaultValue="time" className="mt-6">
         <TabsList>
           <TabsTrigger value="time">Over time</TabsTrigger>
@@ -381,9 +419,7 @@ function BreakdownTable({
               )}
               {columns.includes("RPM") && (
                 <td className="p-4 align-middle text-right tabular-nums">
-                  {new Intl.NumberFormat("en-US", { style: "currency", currency }).format(
-                    row.rpm,
-                  )}
+                  {new Intl.NumberFormat("en-US", { style: "currency", currency }).format(row.rpm)}
                 </td>
               )}
             </tr>

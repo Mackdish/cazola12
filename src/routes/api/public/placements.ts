@@ -7,6 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { normalizeDomain } from "@/lib/publisher-domain";
 import { resolvePlacementOrigin, sanitizeExcludedPages } from "@/lib/auto-ads-domain";
+import { ensureDefaultAnchors } from "@/lib/default-anchors.server";
 
 const baseHeaders = {
   "Content-Type": "application/json",
@@ -43,13 +44,28 @@ export const Route = createFileRoute("/api/public/placements")({
         const domain = normalizeDomain(host);
         if (!domain) return Response.json({ ok: false, reason: "invalid_origin" }, { status: 403, headers: baseHeaders });
 
-        const { data: website, error: websiteError } = await supabaseAdmin
+        // limit(1), not maybeSingle(): a domain registered twice must not
+        // turn into an error and switch the site's ads off.
+        const { data: websites, error: websiteError } = await supabaseAdmin
           .from("websites")
-          .select("id, domain")
+          .select(
+            "id, domain, organization_id, publisher_id, status, publishers!inner(status, approval_status)",
+          )
           .eq("domain", domain)
           .eq("verification_status", "verified")
           .eq("approval_status", "approved")
-          .maybeSingle();
+          .order("created_at", { ascending: true })
+          .limit(1);
+        const website = (websites ?? [])[0] as
+          | {
+              id: string;
+              domain: string;
+              organization_id: string;
+              publisher_id: string;
+              status: string;
+              publishers: { status: string; approval_status: string } | null;
+            }
+          | undefined;
         if (websiteError || !website) {
           console.warn("[placements] website_not_registered", { domain, error: websiteError?.message });
           return Response.json({ ok: false, reason: "website_not_registered" }, { status: 403, headers: baseHeaders });
@@ -57,17 +73,31 @@ export const Route = createFileRoute("/api/public/placements")({
 
         const { data, error } = await supabaseAdmin
           .from("website_placements")
-          .select("placement_key, enabled, ad_zones!inner(zone_key, status)")
-          .eq("website_id", website.id)
-          .eq("enabled", true);
+          .select("placement_key, enabled, ad_zones(zone_key, status)")
+          .eq("website_id", website.id);
         if (error) {
           console.error("[placements] lookup_failed", error.message);
           return Response.json({ ok: false, reason: "lookup_failed" }, { status: 500, headers: responseHeaders(origin, sameOrigin) });
         }
 
         const placements = (data ?? [])
-          .filter((row: any) => row.ad_zones?.status === "active" && typeof row.ad_zones?.zone_key === "string")
+          .filter(
+            (row: any) =>
+              row.enabled && row.ad_zones?.status === "active" && typeof row.ad_zones?.zone_key === "string",
+          )
           .map((row: any) => ({ key: row.placement_key, zone: row.ad_zones.zone_key }));
+
+        // Every approved website shows anchor ads by default, even with no ad
+        // zones of its own. Only rows that don't exist yet are created, so a
+        // publisher who switched an anchor off stays off.
+        const publisherLive =
+          website.status === "active" &&
+          website.publishers?.status === "active" &&
+          website.publishers?.approval_status === "approved";
+        if (publisherLive) {
+          const existing = (data ?? []) as unknown as { placement_key: string }[];
+          placements.push(...(await ensureDefaultAnchors(website, existing)));
+        }
 
         // Honour the publisher's "Excluded Pages" Auto Ads setting. A failed
         // lookup must not block ads, so it degrades to "no exclusions".

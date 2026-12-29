@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { updateAdvertiserAd } from "@/lib/ad-edit.service.server";
 
 const uuid = z.string().uuid();
-const formatEnum = z.enum(["300x250", "336x280", "728x90", "970x250", "320x50", "320x100", "responsive"]);
+const formatEnum = z.enum(["300x250", "336x280", "728x90", "970x250", "320x50", "320x100", "160x600", "300x600", "responsive"]);
 
 export const updateAd = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

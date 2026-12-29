@@ -56,6 +56,7 @@ import { Route as AuthenticatedAdminCreativesRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminEmailRouteImport } from './routes/_authenticated/admin.email'
 import { Route as AuthenticatedAdminFraudRouteImport } from './routes/_authenticated/admin.fraud'
 import { Route as AuthenticatedAdminHealthRouteImport } from './routes/_authenticated/admin.health'
+import { Route as AuthenticatedAdminHouseAdsRouteImport } from './routes/_authenticated/admin.house-ads'
 import { Route as AuthenticatedAdminPayoutsRouteImport } from './routes/_authenticated/admin.payouts'
 import { Route as AuthenticatedAdminPoliciesRouteImport } from './routes/_authenticated/admin.policies'
 import { Route as AuthenticatedAdminPromotionsRouteImport } from './routes/_authenticated/admin.promotions'
@@ -109,6 +110,7 @@ import { Route as AuthenticatedAdvertiserCampaignsCampaignIdRouteImport } from '
 import { Route as AuthenticatedPublisherPlacementsWebsiteIdRouteImport } from './routes/_authenticated/publisher.placements.$websiteId'
 import { Route as AuthenticatedPublisherWebsitesIndexRouteImport } from './routes/_authenticated/publisher.websites.index'
 import { Route as AuthenticatedPublisherWebsitesWebsiteIdRouteImport } from './routes/_authenticated/publisher.websites.$websiteId'
+import { Route as ApiPublicCreativeSplatRouteImport } from './routes/api/public/creative.$'
 import { Route as ApiPublicPayCallbackRouteImport } from './routes/api/public/pay/callback'
 import { Route as ApiV1AdZonesIndexRouteImport } from './routes/api/v1/ad-zones/index'
 import { Route as ApiV1AdZonesIdRouteImport } from './routes/api/v1/ad-zones/$id'
@@ -378,6 +380,12 @@ const AuthenticatedAdminHealthRoute =
   AuthenticatedAdminHealthRouteImport.update({
     id: '/health',
     path: '/health',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminHouseAdsRoute =
+  AuthenticatedAdminHouseAdsRouteImport.update({
+    id: '/house-ads',
+    path: '/house-ads',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminPayoutsRoute =
@@ -683,6 +691,11 @@ const AuthenticatedPublisherWebsitesWebsiteIdRoute =
     path: '/websites/$websiteId',
     getParentRoute: () => AuthenticatedPublisherRoute,
   } as any)
+const ApiPublicCreativeSplatRoute = ApiPublicCreativeSplatRouteImport.update({
+  id: '/api/public/creative/$',
+  path: '/api/public/creative/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPayCallbackRoute = ApiPublicPayCallbackRouteImport.update({
   id: '/api/public/pay/callback',
   path: '/api/public/pay/callback',
@@ -837,6 +850,7 @@ export interface FileRoutesByFullPath {
   '/admin/email': typeof AuthenticatedAdminEmailRoute
   '/admin/fraud': typeof AuthenticatedAdminFraudRoute
   '/admin/health': typeof AuthenticatedAdminHealthRoute
+  '/admin/house-ads': typeof AuthenticatedAdminHouseAdsRoute
   '/admin/payouts': typeof AuthenticatedAdminPayoutsRoute
   '/admin/policies': typeof AuthenticatedAdminPoliciesRouteWithChildren
   '/admin/promotions': typeof AuthenticatedAdminPromotionsRoute
@@ -889,6 +903,7 @@ export interface FileRoutesByFullPath {
   '/advertiser/campaigns/$campaignId': typeof AuthenticatedAdvertiserCampaignsCampaignIdRoute
   '/publisher/placements/$websiteId': typeof AuthenticatedPublisherPlacementsWebsiteIdRoute
   '/publisher/websites/$websiteId': typeof AuthenticatedPublisherWebsitesWebsiteIdRoute
+  '/api/public/creative/$': typeof ApiPublicCreativeSplatRoute
   '/api/public/pay/callback': typeof ApiPublicPayCallbackRoute
   '/api/v1/ad-zones/$id': typeof ApiV1AdZonesIdRoute
   '/api/v1/ads/$id': typeof ApiV1AdsIdRoute
@@ -957,6 +972,7 @@ export interface FileRoutesByTo {
   '/admin/email': typeof AuthenticatedAdminEmailRoute
   '/admin/fraud': typeof AuthenticatedAdminFraudRoute
   '/admin/health': typeof AuthenticatedAdminHealthRoute
+  '/admin/house-ads': typeof AuthenticatedAdminHouseAdsRoute
   '/admin/payouts': typeof AuthenticatedAdminPayoutsRoute
   '/admin/policies': typeof AuthenticatedAdminPoliciesRouteWithChildren
   '/admin/promotions': typeof AuthenticatedAdminPromotionsRoute
@@ -1009,6 +1025,7 @@ export interface FileRoutesByTo {
   '/advertiser/campaigns/$campaignId': typeof AuthenticatedAdvertiserCampaignsCampaignIdRoute
   '/publisher/placements/$websiteId': typeof AuthenticatedPublisherPlacementsWebsiteIdRoute
   '/publisher/websites/$websiteId': typeof AuthenticatedPublisherWebsitesWebsiteIdRoute
+  '/api/public/creative/$': typeof ApiPublicCreativeSplatRoute
   '/api/public/pay/callback': typeof ApiPublicPayCallbackRoute
   '/api/v1/ad-zones/$id': typeof ApiV1AdZonesIdRoute
   '/api/v1/ads/$id': typeof ApiV1AdsIdRoute
@@ -1081,6 +1098,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/email': typeof AuthenticatedAdminEmailRoute
   '/_authenticated/admin/fraud': typeof AuthenticatedAdminFraudRoute
   '/_authenticated/admin/health': typeof AuthenticatedAdminHealthRoute
+  '/_authenticated/admin/house-ads': typeof AuthenticatedAdminHouseAdsRoute
   '/_authenticated/admin/payouts': typeof AuthenticatedAdminPayoutsRoute
   '/_authenticated/admin/policies': typeof AuthenticatedAdminPoliciesRouteWithChildren
   '/_authenticated/admin/promotions': typeof AuthenticatedAdminPromotionsRoute
@@ -1133,6 +1151,7 @@ export interface FileRoutesById {
   '/_authenticated/advertiser/campaigns/$campaignId': typeof AuthenticatedAdvertiserCampaignsCampaignIdRoute
   '/_authenticated/publisher/placements/$websiteId': typeof AuthenticatedPublisherPlacementsWebsiteIdRoute
   '/_authenticated/publisher/websites/$websiteId': typeof AuthenticatedPublisherWebsitesWebsiteIdRoute
+  '/api/public/creative/$': typeof ApiPublicCreativeSplatRoute
   '/api/public/pay/callback': typeof ApiPublicPayCallbackRoute
   '/api/v1/ad-zones/$id': typeof ApiV1AdZonesIdRoute
   '/api/v1/ads/$id': typeof ApiV1AdsIdRoute
@@ -1205,6 +1224,7 @@ export interface FileRouteTypes {
     | '/admin/email'
     | '/admin/fraud'
     | '/admin/health'
+    | '/admin/house-ads'
     | '/admin/payouts'
     | '/admin/policies'
     | '/admin/promotions'
@@ -1257,6 +1277,7 @@ export interface FileRouteTypes {
     | '/advertiser/campaigns/$campaignId'
     | '/publisher/placements/$websiteId'
     | '/publisher/websites/$websiteId'
+    | '/api/public/creative/$'
     | '/api/public/pay/callback'
     | '/api/v1/ad-zones/$id'
     | '/api/v1/ads/$id'
@@ -1325,6 +1346,7 @@ export interface FileRouteTypes {
     | '/admin/email'
     | '/admin/fraud'
     | '/admin/health'
+    | '/admin/house-ads'
     | '/admin/payouts'
     | '/admin/policies'
     | '/admin/promotions'
@@ -1377,6 +1399,7 @@ export interface FileRouteTypes {
     | '/advertiser/campaigns/$campaignId'
     | '/publisher/placements/$websiteId'
     | '/publisher/websites/$websiteId'
+    | '/api/public/creative/$'
     | '/api/public/pay/callback'
     | '/api/v1/ad-zones/$id'
     | '/api/v1/ads/$id'
@@ -1448,6 +1471,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/email'
     | '/_authenticated/admin/fraud'
     | '/_authenticated/admin/health'
+    | '/_authenticated/admin/house-ads'
     | '/_authenticated/admin/payouts'
     | '/_authenticated/admin/policies'
     | '/_authenticated/admin/promotions'
@@ -1500,6 +1524,7 @@ export interface FileRouteTypes {
     | '/_authenticated/advertiser/campaigns/$campaignId'
     | '/_authenticated/publisher/placements/$websiteId'
     | '/_authenticated/publisher/websites/$websiteId'
+    | '/api/public/creative/$'
     | '/api/public/pay/callback'
     | '/api/v1/ad-zones/$id'
     | '/api/v1/ads/$id'
@@ -1567,6 +1592,7 @@ export interface RootRouteChildren {
   ApiWebhooksResendRoute: typeof ApiWebhooksResendRoute
   ApiWorkerEmailDeliveryRoute: typeof ApiWorkerEmailDeliveryRoute
   ApiWorkerImpressionFlushRoute: typeof ApiWorkerImpressionFlushRoute
+  ApiPublicCreativeSplatRoute: typeof ApiPublicCreativeSplatRoute
   ApiPublicPayCallbackRoute: typeof ApiPublicPayCallbackRoute
   ApiV1AdZonesIdRoute: typeof ApiV1AdZonesIdRoute
   ApiV1AdsIdRoute: typeof ApiV1AdsIdRoute
@@ -1914,6 +1940,13 @@ declare module '@tanstack/react-router' {
       path: '/health'
       fullPath: '/admin/health'
       preLoaderRoute: typeof AuthenticatedAdminHealthRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/house-ads': {
+      id: '/_authenticated/admin/house-ads'
+      path: '/house-ads'
+      fullPath: '/admin/house-ads'
+      preLoaderRoute: typeof AuthenticatedAdminHouseAdsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/payouts': {
@@ -2287,6 +2320,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPublisherWebsitesWebsiteIdRouteImport
       parentRoute: typeof AuthenticatedPublisherRoute
     }
+    '/api/public/creative/$': {
+      id: '/api/public/creative/$'
+      path: '/api/public/creative/$'
+      fullPath: '/api/public/creative/$'
+      preLoaderRoute: typeof ApiPublicCreativeSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/pay/callback': {
       id: '/api/public/pay/callback'
       path: '/api/public/pay/callback'
@@ -2468,6 +2508,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminEmailRoute: typeof AuthenticatedAdminEmailRoute
   AuthenticatedAdminFraudRoute: typeof AuthenticatedAdminFraudRoute
   AuthenticatedAdminHealthRoute: typeof AuthenticatedAdminHealthRoute
+  AuthenticatedAdminHouseAdsRoute: typeof AuthenticatedAdminHouseAdsRoute
   AuthenticatedAdminPayoutsRoute: typeof AuthenticatedAdminPayoutsRoute
   AuthenticatedAdminPoliciesRoute: typeof AuthenticatedAdminPoliciesRouteWithChildren
   AuthenticatedAdminPromotionsRoute: typeof AuthenticatedAdminPromotionsRoute
@@ -2497,6 +2538,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminEmailRoute: AuthenticatedAdminEmailRoute,
   AuthenticatedAdminFraudRoute: AuthenticatedAdminFraudRoute,
   AuthenticatedAdminHealthRoute: AuthenticatedAdminHealthRoute,
+  AuthenticatedAdminHouseAdsRoute: AuthenticatedAdminHouseAdsRoute,
   AuthenticatedAdminPayoutsRoute: AuthenticatedAdminPayoutsRoute,
   AuthenticatedAdminPoliciesRoute: AuthenticatedAdminPoliciesRouteWithChildren,
   AuthenticatedAdminPromotionsRoute: AuthenticatedAdminPromotionsRoute,
@@ -2703,6 +2745,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiWebhooksResendRoute: ApiWebhooksResendRoute,
   ApiWorkerEmailDeliveryRoute: ApiWorkerEmailDeliveryRoute,
   ApiWorkerImpressionFlushRoute: ApiWorkerImpressionFlushRoute,
+  ApiPublicCreativeSplatRoute: ApiPublicCreativeSplatRoute,
   ApiPublicPayCallbackRoute: ApiPublicPayCallbackRoute,
   ApiV1AdZonesIdRoute: ApiV1AdZonesIdRoute,
   ApiV1AdsIdRoute: ApiV1AdsIdRoute,
