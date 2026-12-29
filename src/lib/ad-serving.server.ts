@@ -545,7 +545,11 @@ async function serveAdInner(input: AdRequestInput): Promise<AdResponse> {
     console.warn("[ad] no_candidates", { zone: input.zoneKey, zoneFormat: zone.zoneFormat });
     console.debug("[ad] serve_total_ms", Date.now() - t0);
     return (
-      (await houseAdFill(input.requestId, zone.zoneFormat, "no_candidates", input.zoneKey)) ?? {
+      (await houseAdFill(input.requestId, zone.zoneFormat, "no_candidates", input.zoneKey, {
+        zone,
+        device: agent.device,
+        country: input.country,
+      })) ?? {
         ok: false,
         reason: "no_ad",
       }
@@ -569,12 +573,11 @@ async function serveAdInner(input: AdRequestInput): Promise<AdResponse> {
     });
     console.debug("[ad] serve_total_ms", Date.now() - t0);
     return (
-      (await houseAdFill(
-        input.requestId,
-        zone.zoneFormat,
-        "no_funded_candidates",
-        input.zoneKey,
-      )) ?? {
+      (await houseAdFill(input.requestId, zone.zoneFormat, "no_funded_candidates", input.zoneKey, {
+        zone,
+        device: agent.device,
+        country: input.country,
+      })) ?? {
         ok: false,
         reason: "no_ad",
       }
@@ -658,7 +661,11 @@ async function serveAdInner(input: AdRequestInput): Promise<AdResponse> {
   if (!winner || !creative) {
     console.debug("[ad] serve_total_ms", Date.now() - t0);
     return (
-      (await houseAdFill(input.requestId, zone.zoneFormat, "no_winner", input.zoneKey)) ?? {
+      (await houseAdFill(input.requestId, zone.zoneFormat, "no_winner", input.zoneKey, {
+        zone,
+        device: agent.device,
+        country: input.country,
+      })) ?? {
         ok: false,
         reason: "no_ad",
       }
@@ -755,13 +762,14 @@ async function loadHouseAds(): Promise<HouseAdRow[]> {
 export async function houseAdFallback(
   width: number | null | undefined,
   height: number | null | undefined,
-): Promise<{ imageUrl: string; clickUrl: string; alt: string } | null> {
+): Promise<{ houseAdId: string; imageUrl: string; clickUrl: string; alt: string } | null> {
   // An unknown size simply matches no exact-size house ad.
   const format = (width && height ? `${width}x${height}` : "responsive") as ZoneContext["zoneFormat"];
   const ads = await loadHouseAds();
   const houseAd = pickHouseAd(ads, format) ?? pickHouseAd(ads, "responsive");
   if (!houseAd) return null;
   return {
+    houseAdId: houseAd.id,
     imageUrl: houseAd.creativeUrl,
     clickUrl: houseAd.clickUrl,
     alt: houseAd.altText || "Advertisement",
@@ -769,20 +777,46 @@ export async function houseAdFallback(
 }
 
 /** Fill an otherwise-empty zone with a TradeMall house ad (no charge, no earnings). */
+/** Who a house ad was shown to, so its impression and click can be recorded. */
+type HouseAdTracking = { zone: ZoneContext; device: string; country: string | null };
+
 async function houseAdFill(
   requestId: string,
   zoneFormat: ZoneContext["zoneFormat"] | null,
   reason: string,
   zoneKey: string,
+  tracking?: HouseAdTracking,
 ): Promise<AdResponse | null> {
   const houseAd = pickHouseAd(await loadHouseAds(), zoneFormat);
   if (!houseAd) return null;
   const format = houseAdFormat(houseAd);
   console.debug("[ad] house_ad_served", { zone: zoneKey, reason, houseAd: houseAd.id });
+  // Tracked house ads report impressions and clicks to the publisher's
+  // dashboard (never billed). Untracked when the zone is unknown (serve error).
+  let token: string | undefined;
+  if (tracking) {
+    try {
+      const { issueHouseToken } = await import("@/lib/ad-token.server");
+      token = issueHouseToken({
+        rid: requestId,
+        houseAdId: houseAd.id,
+        publisherId: tracking.zone.publisherId,
+        websiteId: tracking.zone.websiteId,
+        zoneId: tracking.zone.zoneId,
+        device: tracking.device,
+        country: tracking.country,
+      });
+    } catch (error) {
+      console.warn("[ad] house_ad_token_failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
   return {
     ok: true,
     requestId,
     fillType: "house_ad",
+    ...(token ? { token } : {}),
     ad: {
       format,
       width: houseAd.width,
@@ -849,6 +883,52 @@ export async function serveAd(input: AdRequestInput): Promise<AdResponse> {
 
     return { ok: false, reason: isTimeout ? "serve_timeout" : "no_ad" };
   }
+}
+
+/**
+ * Records a house-ad impression or click for the publisher's dashboard.
+ * Never touches billing tables: house ads are free fill and earn nothing.
+ * Idempotent per (request_id, event_type).
+ */
+export async function recordHouseAdEvent(
+  payload: import("@/lib/ad-token.server").HouseTokenPayload,
+  eventType: "impression" | "click",
+  context: { isLikelyBot?: boolean; country?: string | null },
+): Promise<"recorded" | "failed"> {
+  const db = supabaseAdmin as unknown as {
+    from: (t: string) => {
+      upsert: (
+        row: Record<string, unknown>,
+        opts: { onConflict: string; ignoreDuplicates: boolean },
+      ) => PromiseLike<{ error: { message?: string } | null }>;
+    };
+  };
+  const { error } = await db.from("house_ad_events").upsert(
+    {
+      event_type: eventType,
+      request_id: payload.rid,
+      house_ad_id: payload.houseAdId,
+      ad_zone_id: payload.zoneId,
+      website_id: payload.websiteId,
+      publisher_id: payload.publisherId,
+      device_type: payload.device,
+      country: context.country ?? payload.country,
+      is_likely_bot: Boolean(context.isLikelyBot),
+    },
+    { onConflict: "request_id,event_type", ignoreDuplicates: true },
+  );
+  if (error) {
+    console.error("[ad] house_ad_event_failed", { eventType, error: error.message });
+    return "failed";
+  }
+  return "recorded";
+}
+
+/** Where a house-ad click goes: the house ad's own link, or the homepage if it's gone. */
+export async function houseAdDestination(houseAdId: string): Promise<string> {
+  const houseAd = (await loadHouseAds()).find((ad) => ad.id === houseAdId);
+  const url = houseAd?.clickUrl;
+  return url && /^https:\/\//.test(url) ? url : "https://trademall.co.ke";
 }
 
 /** Idempotent: the unique index on request_id absorbs duplicate beacons. */

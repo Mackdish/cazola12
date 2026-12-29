@@ -104,6 +104,29 @@ describe("publisher SDK — paid ad delivery", () => {
     expect(beacons).toHaveLength(0);
   });
 
+  it("counts the fallback house ad's own impression when it has a token", async () => {
+    const withToken = { ...paid, fallback: { ...paid.fallback, token: "h.fallback-token" } };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => withToken })),
+    );
+    document.body.innerHTML = `<div data-trademall-zone="${ZONE}"></div>`;
+    const sent: string[] = [];
+    Object.defineProperty(navigator, "sendBeacon", {
+      value: (_url: string, body: Blob | string) => {
+        sent.push(typeof body === "string" ? body : "blob");
+        return true;
+      },
+      configurable: true,
+    });
+    new Function(AD_SDK_SOURCE.replaceAll("__ORIGIN__", API).replaceAll("__API_ORIGIN__", API))();
+    await new Promise((r) => setTimeout(r, 30));
+    const img = roots[roots.length - 1]!.querySelector(".tm img.c") as HTMLImageElement;
+    img.dispatchEvent(new Event("error"));
+    img.dispatchEvent(new Event("load"));
+    expect(sent).toHaveLength(1);
+  });
+
   it("hides the slot if the house ad also fails", async () => {
     const { img } = await runSdk();
     img.dispatchEvent(new Event("error"));

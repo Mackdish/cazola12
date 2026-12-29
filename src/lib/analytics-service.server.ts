@@ -114,6 +114,22 @@ export type PublisherAnalyticsResult = {
   topWebsites: BreakdownRow[];
   topZones: BreakdownRow[];
   dailyEarnings: BreakdownRow[];
+  /** TradeMall house ads shown in the publisher's empty slots: counted, never paid. */
+  houseAds: PublisherHouseAdStats;
+};
+
+export type PublisherHouseAdStats = {
+  impressions: number;
+  clicks: number;
+  ctr: number;
+  daily: Array<{ date: string; impressions: number; clicks: number }>;
+};
+
+const EMPTY_HOUSE_AD_STATS: PublisherHouseAdStats = {
+  impressions: 0,
+  clicks: 0,
+  ctr: 0,
+  daily: [],
 };
 
 export type AdminAnalyticsResult = {
@@ -637,6 +653,42 @@ async function getPublisherDailyEarnings(
   }));
 }
 
+async function getPublisherHouseAdStats(
+  client: Client,
+  publisherIds: string[],
+  filters: PublisherAnalyticsFilters,
+): Promise<PublisherHouseAdStats> {
+  // Newer than the generated types; RLS limits it to the caller's publishers.
+  const rpc = (
+    client as unknown as {
+      rpc: (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => PromiseLike<{
+        data: Array<{ day: string; impressions: number | string; clicks: number | string }> | null;
+        error: unknown;
+      }>;
+    }
+  ).rpc;
+  const { data, error } = await rpc.call(client, "publisher_house_ad_stats", {
+    _publisher_ids: publisherIds,
+    _from: filters.dateRange.from,
+    _to: filters.dateRange.to,
+    _website_id: filters.websiteId ?? null,
+  });
+  // Never break the dashboard over the house-ad panel (e.g. before its migration runs).
+  if (error || !data) return EMPTY_HOUSE_AD_STATS;
+
+  const daily = data.map((row) => ({
+    date: row.day,
+    impressions: Number(row.impressions) || 0,
+    clicks: Number(row.clicks) || 0,
+  }));
+  const impressions = daily.reduce((sum, row) => sum + row.impressions, 0);
+  const clicks = daily.reduce((sum, row) => sum + row.clicks, 0);
+  return { impressions, clicks, ctr: impressions > 0 ? round(clicks / impressions, 4) : 0, daily };
+}
+
 export async function getPublisherAnalytics(
   ctx: Ctx,
   filters: PublisherAnalyticsFilters,
@@ -649,15 +701,17 @@ export async function getPublisherAnalytics(
       topWebsites: [],
       topZones: [],
       dailyEarnings: [],
+      houseAds: EMPTY_HOUSE_AD_STATS,
     };
   }
 
-  const [summary, timeSeries, topWebsites, topZones, dailyEarnings] = await Promise.all([
+  const [summary, timeSeries, topWebsites, topZones, dailyEarnings, houseAds] = await Promise.all([
     getPublisherSummary(ctx.supabase, publisherIds, filters),
     getPublisherTimeSeries(ctx.supabase, publisherIds, filters),
     getPublisherTopWebsites(ctx.supabase, publisherIds, filters),
     getPublisherTopZones(ctx.supabase, publisherIds, filters),
     getPublisherDailyEarnings(ctx.supabase, publisherIds, filters),
+    getPublisherHouseAdStats(ctx.supabase, publisherIds, filters),
   ]);
 
   return {
@@ -666,6 +720,7 @@ export async function getPublisherAnalytics(
     topWebsites,
     topZones,
     dailyEarnings,
+    houseAds,
   };
 }
 

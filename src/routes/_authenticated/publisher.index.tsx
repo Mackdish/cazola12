@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { Coins, Globe, Image, TrendingUp, Eye, MousePointerClick, Wallet, Activity } from "lucide-react";
+import { Coins, Globe, Image, TrendingUp, Eye, MousePointerClick, Wallet, Activity, Megaphone } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -46,6 +46,7 @@ function PublisherOverview() {
   const verifiedWebsites = useMemo(() => (websites ?? []).filter((website) => website.verification_status === "verified"), [websites]);
   const activeZones = useMemo(() => (zones ?? []).filter((zone) => zone.status === "active"), [zones]);
   const summary = analytics.data?.summary;
+  const houseAds = analytics.data?.houseAds;
   const balance = wallet.data?.balance ?? 0;
 
   if (isLoading) return <WorkspaceGuard workspace="publisher"><LoadingState rows={4} label="Loading overview" /></WorkspaceGuard>;
@@ -70,6 +71,24 @@ function PublisherOverview() {
         <MetricCard label="Ad zones" value={String(zones?.length ?? 0)} hint={`${activeZones.length} active`} icon={<Image className="size-4" />} />
         <MetricCard label="RPM" value={summary?.rpm ? formatCurrency(summary.rpm, currency) : "—"} hint="Revenue per 1k impressions" icon={<TrendingUp className="size-4" />} />
         <MetricCard label="Fill rate" value={summary?.ctr ? `${(summary.ctr * 100).toFixed(1)}%` : "—"} hint="Estimated fill rate based on click-through activity" icon={<Activity className="size-4" />} />
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <MetricCard
+          label="House ad impressions (30d)"
+          value={houseAds ? houseAds.impressions.toLocaleString() : "—"}
+          hint="TradeMall ads in your empty slots · unpaid"
+          icon={<Megaphone className="size-4" />}
+        />
+        <MetricCard
+          label="House ad clicks (30d)"
+          value={houseAds ? houseAds.clicks.toLocaleString() : "—"}
+          hint={
+            houseAds?.impressions
+              ? `CTR ${(houseAds.ctr * 100).toFixed(2)}%`
+              : "Not included in earnings"
+          }
+          icon={<MousePointerClick className="size-4" />}
+        />
       </div>
       {websites?.length === 0 ? (
         <EmptyState icon={<Globe className="size-5" />} title="No websites added yet" description="Add a website to start the verification process and create ad zones." action={<Button asChild size="sm"><Link to="/publisher/websites">Add your first website</Link></Button>} />

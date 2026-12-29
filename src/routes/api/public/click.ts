@@ -24,8 +24,46 @@ export const Route = createFileRoute("/api/public/click")({
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
-        const { verifyServedToken } = await import("@/lib/ad-token.server");
-        const payload = verifyServedToken(url.searchParams.get("t"));
+        const { verifyServedToken, isHouseToken, verifyHouseToken } =
+          await import("@/lib/ad-token.server");
+        const rawToken = url.searchParams.get("t");
+
+        // House ads: count the click for the publisher's dashboard (never
+        // billed), then send the visitor to the house ad's own page.
+        if (isHouseToken(rawToken)) {
+          const house = verifyHouseToken(rawToken);
+          const { houseAdDestination, recordHouseAdEvent } =
+            await import("@/lib/ad-serving.server");
+          if (house) {
+            const geo = extractGeoAndBotScore(request);
+            let limited = false;
+            try {
+              await checkRateLimit(
+                supabaseAdmin as unknown as Parameters<typeof checkRateLimit>[0],
+                getRateLimitConfig("click"),
+                geo.ipAddress,
+              );
+            } catch (error) {
+              limited = !(error instanceof RateLimitUnavailableError);
+            }
+            // A rate-limited click still reaches the page; it just isn't counted.
+            if (!limited) {
+              await recordHouseAdEvent(house, "click", {
+                isLikelyBot: geo.isLikelyBot,
+                country: geo.country,
+              });
+            }
+          }
+          const destination = house
+            ? await houseAdDestination(house.houseAdId)
+            : "https://trademall.co.ke";
+          return new Response(null, {
+            status: 302,
+            headers: { ...HEADERS, Location: destination, "Referrer-Policy": "no-referrer" },
+          });
+        }
+
+        const payload = verifyServedToken(rawToken);
         if (!payload) {
           return new Response("Invalid click", { status: 400, headers: HEADERS });
         }

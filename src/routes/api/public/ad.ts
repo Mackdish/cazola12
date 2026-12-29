@@ -143,11 +143,41 @@ export const Route = createFileRoute("/api/public/ad")({
         const isHouseAd = result.fillType === "house_ad";
         const { deliverableCreativeUrl } = await import("@/lib/creative-url");
         const { houseAdFallback } = await import("@/lib/ad-serving.server");
-        const fallback = isHouseAd
+        const fallbackAd = isHouseAd
           ? null
           : await houseAdFallback(result.ad.display?.width, result.ad.display?.height).catch(
               () => null,
             );
+        // The fallback is a house ad too: give it its own token so, if it's
+        // shown, its impression and click are recorded for the publisher.
+        const { verifyServedToken, issueHouseToken } = await import("@/lib/ad-token.server");
+        const served = fallbackAd ? verifyServedToken(result.token) : null;
+        let fallbackToken: string | undefined;
+        if (fallbackAd && served) {
+          try {
+            fallbackToken = issueHouseToken({
+              rid: `${served.rid}:fallback`,
+              houseAdId: fallbackAd.houseAdId,
+              publisherId: served.publisherId,
+              websiteId: served.websiteId,
+              zoneId: served.zoneId,
+              device: served.device,
+              country: served.country,
+            });
+          } catch {
+            fallbackToken = undefined;
+          }
+        }
+        const fallback = fallbackAd
+          ? {
+              imageUrl: fallbackAd.imageUrl,
+              alt: fallbackAd.alt,
+              clickUrl: fallbackToken
+                ? `${origin}/api/public/click?t=${encodeURIComponent(fallbackToken)}`
+                : fallbackAd.clickUrl,
+              ...(fallbackToken ? { token: fallbackToken } : {}),
+            }
+          : null;
         const body = {
           ok: true as const,
           requestId: result.requestId,
@@ -156,12 +186,17 @@ export const Route = createFileRoute("/api/public/ad")({
             ...result.ad,
             // Paid creatives load from TradeMall itself, not the rate-limited r2.dev address.
             imageUrl: deliverableCreativeUrl(result.ad.imageUrl, origin),
-            clickUrl: isHouseAd
-              ? result.ad.clickUrl
-              : `${origin}/api/public/click?t=${encodeURIComponent(result.token ?? "")}`,
+            // Paid ads and tracked house ads click through TradeMall so the click
+            // is counted; an untracked house ad links straight to its page.
+            clickUrl:
+              isHouseAd && !result.token
+                ? result.ad.clickUrl
+                : `${origin}/api/public/click?t=${encodeURIComponent(result.token ?? "")}`,
           },
           ...(isHouseAd
-            ? {}
+            ? result.token
+              ? { impressionUrl: `${origin}/api/public/impression`, token: result.token }
+              : {}
             : {
                 impressionUrl: `${origin}/api/public/impression`,
                 token: result.token,
