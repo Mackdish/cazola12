@@ -104,6 +104,12 @@ function fakeSupabase(d: Data) {
       eq: (c: string, v: unknown) => (filters.push((r) => get(r, c) === v), api),
       in: (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(get(r, c))), api),
       gt: (c: string, v: number) => (filters.push((r) => Number(get(r, c)) > v), api),
+      // PostgREST `or`, e.g. "balance_amount.gt.0,promo_balance_amount.gt.0" (only `gt` needed here).
+      or: (expr: string) => {
+        const parts = expr.split(",").map((p) => p.split("."));
+        filters.push((r) => parts.some(([c, op, v]) => op === "gt" && Number(get(r, c!)) > Number(v)));
+        return api;
+      },
       not: (c: string, op: string, v: unknown) => {
         if (op === "is" && v === null) filters.push((r) => get(r, c) != null);
         return api;

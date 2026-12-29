@@ -169,12 +169,18 @@ async function assertWalletCanFundCampaign(ctx: Ctx, organizationId: string, cam
   // worse, validate against the wrong balance.
   const { data, error } = await ctx.supabase
     .from("wallets")
-    .select("balance_amount")
+    .select("balance_amount, promo_balance_amount" as "balance_amount")
     .eq("organization_id", organizationId)
     .eq("currency", "KES")
     .maybeSingle();
   if (error) fail("We couldn't verify your KES wallet balance.");
-  const balance = Number(data?.balance_amount ?? 0);
+  // Cash plus bonus credit: both pay for ads.
+  const walletRow = data as {
+    balance_amount?: number | string;
+    promo_balance_amount?: number | string;
+  } | null;
+  const balance =
+    Number(walletRow?.balance_amount ?? 0) + Number(walletRow?.promo_balance_amount ?? 0);
   const dailyBudget = Number(campaign.daily_budget ?? 0);
   const required = dailyBudget > 0 ? dailyBudget : 0.01;
   if (balance < required) {
@@ -239,7 +245,7 @@ export async function getCampaignDetail(ctx: Ctx, campaignId: string) {
     const [wallet, daily] = await Promise.all([
       db
         .from("wallets")
-        .select("balance_amount")
+        .select("balance_amount, promo_balance_amount" as "balance_amount")
         .eq("organization_id", campaign.data.organization_id)
         .eq("currency", "KES")
         .maybeSingle(),
@@ -250,7 +256,13 @@ export async function getCampaignDetail(ctx: Ctx, campaignId: string) {
         .eq("date", new Date().toISOString().slice(0, 10))
         .maybeSingle(),
     ]);
-    if (!wallet.error) walletBalance = Number(wallet.data?.balance_amount ?? 0);
+    if (!wallet.error) {
+      const w = wallet.data as {
+        balance_amount?: number | string;
+        promo_balance_amount?: number | string;
+      } | null;
+      walletBalance = Number(w?.balance_amount ?? 0) + Number(w?.promo_balance_amount ?? 0);
+    }
     if (!daily.error) spentToday = Number((daily.data as { spend?: number } | null)?.spend ?? 0);
   } catch {
     // leave both unknown
