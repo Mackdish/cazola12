@@ -25,8 +25,8 @@ Other sites on the server (bati-index.com, its Caddy and its Supabase) are not t
    - `http.host eq "api.trademall.co.ke" and not starts_with(http.request.uri.path, "/auth/") and not starts_with(http.request.uri.path, "/rest/")`
 3. **R2 API token.** Go to R2 → *Manage R2 API Tokens* → Create, with *Object Read & Write* on
    bucket `trademall`. Note the Access Key ID, the Secret Access Key and your Account ID.
-4. **Workers AI token** (optional, for the backup image model). Go to My Profile → API Tokens →
-   Create, with permission *Workers AI: Read*.
+4. **Workers AI token** (required: AI ad copy and image checks run on Workers AI). Go to
+   My Profile → API Tokens → Create Token → *Workers AI* template, for your account.
 
 ## 2. Server setup (once)
 
