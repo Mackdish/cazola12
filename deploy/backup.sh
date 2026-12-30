@@ -68,7 +68,11 @@ SIZE="$(stat -c %s "$OUT/db.dump")"
 LIST="$(docker exec -i "$DB_CONTAINER" pg_restore --list < "$OUT/db.dump")" \
   || fail "pg_restore cannot read the dump"
 q() { docker exec -e PGPASSWORD="$PGPW" "$DB_CONTAINER" psql -h 127.0.0.1 -U "$DUMP_USER" -d postgres -tAc "$1"; }
-echo "$LIST" | grep -q "TABLE DATA auth users " || fail "dump has no data for auth.users"
+# Names of every table whose data is in the dump, as "schema.table".
+# (Here-strings, not "echo | grep -q": with pipefail, grep -q exiting early
+# makes echo die of SIGPIPE and the check fail at random.)
+IN_DUMP="$(awk '$4=="TABLE" && $5=="DATA" {print $6"."$7}' <<< "$LIST" | sort -u)"
+grep -qx "auth.users" <<< "$IN_DUMP" || fail "dump has no data for auth.users"
 # Every real table in public (not views) must have its data in the dump.
 TABLES="$(q "select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
              where n.nspname='public' and c.relkind in ('r','p') order by 1")"
@@ -77,7 +81,7 @@ N_TABLES="$(printf '%s\n' "$TABLES" | grep -c . || true)"
 MISSING=""
 while read -r t; do
   [ -n "$t" ] || continue
-  echo "$LIST" | grep -q "TABLE DATA public $t " || MISSING="$MISSING $t"
+  grep -qx "public.$t" <<< "$IN_DUMP" || MISSING="$MISSING $t"
 done <<< "$TABLES"
 [ -z "$MISSING" ] || fail "dump has no data for:$MISSING"
 USERS="$(q "select count(*) from auth.users")"
