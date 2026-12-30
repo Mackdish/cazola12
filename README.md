@@ -14,8 +14,7 @@ What this covers: a map of every major component in the TradeMall ad server, how
 | Fraud detection | Evaluates impression/click signals for bot patterns, rapid-fire, IP repeat offenders | `src/lib/fraud-detection.server.ts` |
 | Admin approval | Admin reviews pending campaigns/ads, transitions status machine | `src/lib/advertiser-service.server.ts` |
 | HMAC tokens | Signs served ad payloads so impression/click endpoints can verify authenticity without trusting the browser | `src/lib/ad-token.server.ts` |
-| Impression buffer | Optional Redis-backed buffer for high-throughput impression ingestion | `src/lib/impression-buffer.server.ts` |
-| Scheduled jobs | Runs in Cloudflare Workers `scheduled()` handler: buffer flush, fraud retention purge, blocklist sync | `src/server.ts:109-152` |
+| Scheduled jobs | Once a minute: email queue, billing retry/reconciliation, fraud retention purge, promo expiry, referrals. Run by the Workers `scheduled()` cron or, on the VPS, a timer calling `/api/worker/tick` | `src/lib/scheduled-tasks.server.ts` |
 
 ## Data Stores
 
@@ -24,7 +23,7 @@ What this covers: a map of every major component in the TradeMall ad server, how
 | Postgres (Supabase) | campaigns, ads, ad_groups, ad_zones, websites, publishers, organizations, wallets, wallet_transactions, campaign_spend, publisher_earnings, impressions, clicks, fraud_events, campaign_daily_stats, house_ads, platform_settings | All server-side code via `supabaseAdmin` |
 | In-memory CREATIVE_CACHE | Map of `mediaAssetId → { url, width, height, _ts }` with 60s TTL | `src/lib/ad-serving.server.ts:48-62` |
 | In-memory serve-cache | Map of `requestId → { zoneId, adId, campaignId, ... }` with 5min TTL, used only for impression/click validation | `src/lib/serve-cache.server.ts` |
-| Optional Redis | blocked_ips set, impression buffer backlog | `src/lib/impression-buffer.server.ts`, `src/lib/fraud-center.server.ts` |
+| In-memory shared cache | Zone context, serving candidates, creatives, publisher settings, frequency-cap counters (no Redis; one process on the VPS) | `src/lib/cache.server.ts`, `src/lib/memory-store.server.ts` |
 
 ## Request Lifecycle (numbered)
 
@@ -32,7 +31,7 @@ The following traces a single ad request from the publisher's page through to bi
 
 1. Publisher page loads `ad-sdk-source.ts` string, which calls `GET /api/public/ad?zone=<zone_key>` (`src/lib/ad-sdk-source.ts:197`).
 2. Route handler `src/routes/api/public/ad.ts:39-101` validates the zone key, checks rate limit (`extractIpAddress`, `checkRateLimit`), and generates a fresh `requestId = crypto.randomUUID()` (`src/routes/api/public/ad.ts:69`).
-3. `serveAd(input)` is called (`src/lib/ad-serving.server.ts:258`). It checks Redis for blocked IPs, then calls `loadZoneContext(zoneKey)` (`src/lib/ad-serving.server.ts:273`) which queries `websites`, `publishers`, `ad_zones`, and `campaign_targeting` in a single join.
+3. `serveAd(input)` is called (`src/lib/ad-serving.server.ts:258`). It checks the blocklist (`blocked_ips`, cached 30s in memory), then calls `loadZoneContext(zoneKey)` (`src/lib/ad-serving.server.ts:273`) which queries `websites`, `publishers`, `ad_zones`, and `campaign_targeting` in a single join.
 4. `zoneIsServeable(zone)` (`src/lib/ad-serving-domain.ts:111-119`) runs supply-side checks: zone active, website active+approved+verified, publisher active+approved. If any fail, returns `zone_unavailable`.
 5. `loadCandidates(zone)` (`src/lib/ad-serving.server.ts:110-183`) queries `ads` with an inner join on `campaigns` and `campaign_targeting`, filtered by:
    - `ads.status = 'active'`
@@ -64,4 +63,3 @@ The following traces a single ad request from the publisher's page through to bi
 - Database: Supabase (Postgres) with PostgREST
 - Auth: Supabase Auth + custom `api-authorization.server.ts`
 - Storage: Supabase Storage for creatives
-- Optional: Redis (for blocked IPs, impression buffer)

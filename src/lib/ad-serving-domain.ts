@@ -318,7 +318,7 @@ export function isSafeDestination(url: string): boolean {
  *
  * Combines ip + userAgent + classified device/os/browser into a stable
  * short-lived session ID. The resulting identifier is hashed and is not
- * reversible, and it rotates naturally as the Redis TTL expires.
+ * reversible, and frequency-cap counters keyed by it expire with the cap period.
  */
 export function deriveSessionId(input: {
   ipAddress: string | null | undefined;

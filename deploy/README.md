@@ -2,8 +2,8 @@
 
 The app runs as a Node server behind **Caddy**, with **Cloudflare** still in front
 (DNS proxied, orange cloud). Every push to `main` builds, tests and deploys it
-through GitHub Actions. Supabase, Upstash, Resend, Payza and the R2 bucket stay
-exactly where they are.
+through GitHub Actions. Supabase, Resend, Payza and the R2 bucket stay exactly
+where they are.
 
 ```
 visitor → Cloudflare (TLS, cache, real IP + country) → Caddy :443 → Node :3001

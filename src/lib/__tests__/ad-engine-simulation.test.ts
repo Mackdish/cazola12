@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { writeFileSync } from "node:fs";
 
 type Row = Record<string, any>;
-type Data = { zones: Row[]; ads: Row[]; wallets: Row[]; daily: Row[]; assets: Row[]; houseAds: Row[]; latencyMs: number; calls?: Record<string, number> };
+type Data = { zones: Row[]; ads: Row[]; wallets: Row[]; daily: Row[]; assets: Row[]; houseAds: Row[]; latencyMs: number; calls?: Record<string, number>; blockedIps?: Row[]; blockedIpsFail?: boolean };
 
 const RESULTS: Array<Record<string, unknown>> = [];
 const SECRET = "s".repeat(48);
@@ -83,7 +83,7 @@ function fakeSupabase(d: Data) {
   const get = (row: Row, path: string) =>
     path.split(".").reduce((o: any, k) => (o == null ? undefined : o[k]), row);
   const source = (table: string): Row[] =>
-    ({ ad_zones: d.zones, ads: d.ads, wallets: d.wallets, campaign_daily_stats: d.daily, media_assets: d.assets, house_ads: d.houseAds }[table] ?? []);
+    ({ ad_zones: d.zones, ads: d.ads, wallets: d.wallets, campaign_daily_stats: d.daily, media_assets: d.assets, house_ads: d.houseAds, blocked_ips: d.blockedIps ?? [] }[table] ?? []);
 
   function from(table: string) {
     d.calls = d.calls ?? {};
@@ -94,6 +94,7 @@ function fakeSupabase(d: Data) {
     let single = false;
     const run = async () => {
       if (d.latencyMs) await sleep(d.latencyMs);
+      if (table === "blocked_ips" && d.blockedIpsFail) return { data: null, error: { message: "db down" }, count: 0 };
       // `!inner` embeds drop parents whose embedded row is missing.
       let rows = source(table).filter((r) => filters.every((f) => f(r)));
       rows = rows.slice(lo, hi === Infinity ? undefined : hi + 1);
@@ -104,10 +105,20 @@ function fakeSupabase(d: Data) {
       eq: (c: string, v: unknown) => (filters.push((r) => get(r, c) === v), api),
       in: (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(get(r, c))), api),
       gt: (c: string, v: number) => (filters.push((r) => Number(get(r, c)) > v), api),
-      // PostgREST `or`, e.g. "balance_amount.gt.0,promo_balance_amount.gt.0" (only `gt` needed here).
+      // PostgREST `or`, e.g. "balance_amount.gt.0,promo_balance_amount.gt.0" or
+      // "expires_at.is.null,expires_at.gt.<iso>" (only `gt` and `is.null` needed here).
       or: (expr: string) => {
-        const parts = expr.split(",").map((p) => p.split("."));
-        filters.push((r) => parts.some(([c, op, v]) => op === "gt" && Number(get(r, c!)) > Number(v)));
+        const parts = expr.split(",").map((p) => {
+          const [c, op, ...rest] = p.split(".");
+          return [c, op, rest.join(".")] as const;
+        });
+        const gt = (a: unknown, b: string) =>
+          Number.isFinite(Number(b)) ? Number(a) > Number(b) : a != null && String(a) > b;
+        filters.push((r) =>
+          parts.some(([c, op, v]) =>
+            op === "is" && v === "null" ? get(r, c!) == null : op === "gt" && gt(get(r, c!), v),
+          ),
+        );
         return api;
       },
       not: (c: string, op: string, v: unknown) => {
@@ -141,7 +152,8 @@ type Opts = {
   origin?: string | null;
   ua?: string;
   secret?: string | undefined;
-  redis?: unknown;
+  /** Serve twice in the same module instance; return the second request's DB reads. */
+  twice?: boolean;
   timeoutEnv?: string;
 };
 
@@ -156,7 +168,6 @@ async function serve(mutate?: (d: Data) => void, opts: Opts = {}) {
     ...(await orig<Record<string, unknown>>()),
     recordBlockedIpHit: async () => {},
   }));
-  vi.doMock("@/lib/redis.server", () => ({ redis: opts.redis ?? null }));
   if ("secret" in opts) {
     if (opts.secret === undefined) delete process.env["AD_TOKEN_SECRET"];
     else process.env["AD_TOKEN_SECRET"] = opts.secret;
@@ -178,6 +189,20 @@ async function serve(mutate?: (d: Data) => void, opts: Opts = {}) {
     ipAddress: "203.0.113.9",
     origin: opts.origin ?? null,
   });
+  if (opts.twice) {
+    d.calls = {};
+    const again = await mod.serveAd({
+      zoneKey: "zone_abcd1234",
+      userAgent: opts.ua ?? "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+      country: opts.country === undefined ? "KE" : opts.country,
+      county: null,
+      city: null,
+      requestId: crypto.randomUUID(),
+      ipAddress: "203.0.113.9",
+      origin: opts.origin ?? null,
+    });
+    return { res: again, calls: d.calls ?? {}, ms: Date.now() - t0, logs: [] as string[] };
+  }
   return { res, calls: d.calls ?? {}, ms: Date.now() - t0, logs: warnings.map((w) => String(w[0])).filter((s) => s.startsWith("[ad]")) };
 }
 
@@ -316,46 +341,30 @@ describe("serveAd() end to end, real code, fake database", () => {
     RESULTS.push({ name: "TOKEN: verifies, names the fallback ad", want: "ad-2", got: payload?.adId, ms: 0, logs: "" });
   });
 
-  it("Redis configured but failing (bad token / outage): still serves a real ad", async () => {
-    const broken = {
-      sismember: async () => {
-        throw new Error("WRONGPASS invalid or missing auth token");
-      },
-      get: async () => {
-        throw new Error("WRONGPASS");
-      },
-      setex: async () => {
-        throw new Error("WRONGPASS");
-      },
-    };
-    const { res } = await serve(undefined, { redis: broken });
-    RESULTS.push({ name: "Redis configured but erroring", want: "SERVED", got: outcome(res), ms: 0, logs: "" });
+  it("Blocklist unavailable (database read fails): still serves a real ad", async () => {
+    const { res } = await serve((d) => (d.blockedIpsFail = true));
+    RESULTS.push({ name: "Blocklist read failing", want: "SERVED", got: outcome(res), ms: 0, logs: "" });
     expect(outcome(res)).toBe("SERVED");
   });
 
-  it("Redis tier: a second request is served without touching ads, wallets, zones or media tables", async () => {
-    const store = new Map<string, unknown>();
-    const fake = {
-      sismember: async () => 0,
-      get: async (k: string) => (store.has(k) ? JSON.parse(store.get(k) as string) : null),
-      mget: async (...ks: string[]) => ks.map((k) => (store.has(k) ? JSON.parse(store.get(k) as string) : null)),
-      setex: async (k: string, _t: number, v: unknown) => (store.set(k, typeof v === "string" ? v : JSON.stringify(v)), "OK"),
-      del: async (k: string) => (store.delete(k), 1),
-    };
-    const first = await serve(undefined, { redis: fake });
-    const second = await serve(undefined, { redis: fake });
-    expect(outcome(first.res)).toBe("SERVED");
+  it("In-memory cache: a second request skips the ads, zones and media tables", async () => {
+    const second = await serve(undefined, { twice: true });
     expect(outcome(second.res)).toBe("SERVED");
-    expect(first.calls["ads"]).toBeGreaterThan(0);
-    for (const table of ["ads", "wallets", "ad_zones", "media_assets"]) {
+    for (const table of ["ads", "ad_zones", "media_assets"]) {
       expect(second.calls[table] ?? 0, table).toBe(0);
     }
-    RESULTS.push({ name: "Redis tier warm", want: "0 db reads", got: JSON.stringify(second.calls), ms: 0, logs: "" });
+    RESULTS.push({ name: "Memory cache warm", want: "0 db reads", got: JSON.stringify(second.calls), ms: 0, logs: "" });
   });
 
-  it("Redis blocklist hit still blocks when Redis is healthy", async () => {
-    const { res } = await serve(undefined, { redis: { sismember: async () => 1, get: async () => null, setex: async () => "OK" } });
-    expect(outcome(res)).toBe("blocked_ip");
+  it("A blocked IP is refused; an expired block is not", async () => {
+    const blocked = await serve((d) => {
+      d.blockedIps = [{ ip_address: "203.0.113.9", is_active: true, expires_at: null }];
+    });
+    expect(outcome(blocked.res)).toBe("blocked_ip");
+    const expired = await serve((d) => {
+      d.blockedIps = [{ ip_address: "203.0.113.9", is_active: true, expires_at: "2000-01-01T00:00:00.000Z" }];
+    });
+    expect(outcome(expired.res)).toBe("SERVED");
   });
 });
 
