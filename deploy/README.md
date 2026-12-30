@@ -47,6 +47,26 @@ In the env file, use the **self-hosted** Supabase's values:
 - `EXTERNAL_SUPABASE_SERVICE_ROLE_KEY` = `SERVICE_ROLE_KEY` from `/opt/supabase-trademall/.env`
 - `SUPABASE_INTERNAL_URL=http://127.0.0.1:8100`
 
+## Deploying by hand: `trademall-deploy`
+
+`setup-server.sh` installs `deploy.sh` as `/usr/local/bin/trademall-deploy`. It builds
+on the VPS itself, so no GitHub secrets are needed:
+
+```bash
+sudo trademall-deploy                 # latest main
+sudo trademall-deploy --skip-tests    # faster
+sudo trademall-deploy my-branch       # a branch or commit
+```
+
+It updates `/srv/trademall/src`, installs dependencies, runs the tests, builds with the
+Supabase target from `/etc/trademall/build.env`, then releases with the same health
+check and automatic rollback as the GitHub deploy. A build takes a few minutes and up
+to ~3 GB of memory. After a change to `deploy.sh`, re-run `setup-server.sh` to refresh
+the installed copy.
+
+You can use this instead of GitHub Actions, or both. If you leave `VPS_HOST` unset,
+GitHub only tests each push and never deploys.
+
 ## 3. GitHub: deploy key and secrets
 
 On your computer:

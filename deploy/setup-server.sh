@@ -31,6 +31,17 @@ fi
 chown root:trademall /etc/trademall/trademall.env
 chmod 640 /etc/trademall/trademall.env
 
+echo "==> Build settings for deploy.sh"
+if [ ! -f /etc/trademall/build.env ]; then
+  cp build.env.example /etc/trademall/build.env
+  ANON="$(grep -m1 '^ANON_KEY=' /opt/supabase-trademall/.env 2>/dev/null | cut -d= -f2- || true)"
+  [ -n "$ANON" ] && sed -i "s|^SUPABASE_TARGET_PUBLISHABLE_KEY=$|SUPABASE_TARGET_PUBLISHABLE_KEY=$ANON|" /etc/trademall/build.env
+  echo "    Created /etc/trademall/build.env."
+fi
+chown root:deploy /etc/trademall/build.env
+chmod 640 /etc/trademall/build.env
+install -m 755 deploy.sh /usr/local/bin/trademall-deploy
+
 echo "==> systemd units"
 install -m 644 trademall.service trademall-tick.service trademall-tick.timer /etc/systemd/system/
 systemctl daemon-reload
@@ -51,5 +62,5 @@ systemctl is-active --quiet cloudflared && echo "    cloudflared is running." ||
 echo
 echo "Done. Next:"
 echo "  1. Fill in /etc/trademall/trademall.env"
-echo "  2. Add the GitHub Actions public key to /home/deploy/.ssh/authorized_keys"
-echo "  3. Push to main (or run the 'Deploy to VPS' workflow) for the first release"
+echo "  2. Deploy:  sudo trademall-deploy"
+echo "     (or use GitHub Actions: see deploy/README.md)"
