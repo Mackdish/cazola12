@@ -3,7 +3,8 @@
 # /srv/trademall/current points at the live one (see deploy/release.sh).
 [Unit]
 Description=TradeMall web app (Node)
-After=network-online.target
+# TradeMall's self-hosted Supabase runs in Docker (/opt/supabase-trademall).
+After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
