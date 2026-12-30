@@ -67,17 +67,26 @@ SIZE="$(stat -c %s "$OUT/db.dump")"
 [ "$SIZE" -gt 100000 ] || fail "dump is only $SIZE bytes"
 LIST="$(docker exec -i "$DB_CONTAINER" pg_restore --list < "$OUT/db.dump")" \
   || fail "pg_restore cannot read the dump"
-for t in "auth users" "public advertisers" "public campaigns" "public payments"; do
-  echo "$LIST" | grep -q "TABLE DATA $t " || fail "dump has no data for ${t/ /.}"
-done
-USERS="$(docker exec -e PGPASSWORD="$PGPW" "$DB_CONTAINER" \
-  psql -h 127.0.0.1 -U "$DUMP_USER" -d postgres -tAc "select count(*) from auth.users")"
+q() { docker exec -e PGPASSWORD="$PGPW" "$DB_CONTAINER" psql -h 127.0.0.1 -U "$DUMP_USER" -d postgres -tAc "$1"; }
+echo "$LIST" | grep -q "TABLE DATA auth users " || fail "dump has no data for auth.users"
+# Every real table in public (not views) must have its data in the dump.
+TABLES="$(q "select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+             where n.nspname='public' and c.relkind in ('r','p') order by 1")"
+N_TABLES="$(printf '%s\n' "$TABLES" | grep -c . || true)"
+[ "$N_TABLES" -gt 0 ] || fail "the database has no tables in public"
+MISSING=""
+while read -r t; do
+  [ -n "$t" ] || continue
+  echo "$LIST" | grep -q "TABLE DATA public $t " || MISSING="$MISSING $t"
+done <<< "$TABLES"
+[ -z "$MISSING" ] || fail "dump has no data for:$MISSING"
+USERS="$(q "select count(*) from auth.users")"
 
 echo "==> Settings"
 tar -czf "$OUT/config.tgz" --ignore-failed-read \
   "$STACK/.env" "$STACK/docker-compose.override.yml" /etc/trademall/*.env 2>/dev/null || true
 ( cd "$OUT" && sha256sum db.dump config.tgz > SHA256SUMS )
-printf 'time=%s\nusers=%s\ndump_user=%s\ndump_bytes=%s\n' "$STAMP" "$USERS" "$DUMP_USER" "$SIZE" > "$OUT/INFO"
+printf 'time=%s\nusers=%s\npublic_tables=%s\ndump_user=%s\ndump_bytes=%s\n' "$STAMP" "$USERS" "$N_TABLES" "$DUMP_USER" "$SIZE" > "$OUT/INFO"
 
 if [ -n "$BUCKET" ]; then
   echo "==> Upload to R2 bucket $BUCKET"
@@ -99,4 +108,4 @@ fi
 echo "==> Pruning local copies older than $KEEP_LOCAL_DAYS days"
 find "$LOCAL_DIR" -mindepth 1 -maxdepth 1 -type d -mtime +"$KEEP_LOCAL_DAYS" -exec rm -rf {} +
 
-echo "Backup $STAMP done: $USERS users, $(numfmt --to=iec "$SIZE") dump, in $OUT${BUCKET:+ and r2:$BUCKET/$STAMP}."
+echo "Backup $STAMP done: $USERS users, $N_TABLES tables, $(numfmt --to=iec "$SIZE") dump, in $OUT${BUCKET:+ and r2:$BUCKET/$STAMP}."
