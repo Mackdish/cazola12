@@ -130,6 +130,52 @@ Anything written on the VPS after the switch would then be missing from Cloud, s
 quickly. Keep the Worker for a week as your fallback, then turn off its Git builds so
 `main` deploys only to the VPS.
 
+## Backups
+
+`setup-server.sh` installs `trademall-backup` and a timer that runs it every night at
+03:15 Nairobi time. Each run makes `/var/backups/trademall/<time>/` containing:
+
+| File | Contents |
+|---|---|
+| `db.dump` | the full database |
+| `config.tgz` | the two `.env` files and the compose override, i.e. the keys needed to restore with the same API keys |
+| `INFO` | the time and the user count |
+
+Each run checks that the dump can be read back and contains the main tables, uploads it
+to a **private** R2 bucket and verifies the upload. It keeps 7 days on the server and 30 in R2.
+
+Setup:
+1. Cloudflare → R2 → **Create bucket** `trademall-backups`. Leave public access off.
+2. R2 → Manage R2 API Tokens → **Create token**: *Object Read & Write*, only `trademall-backups`.
+3. `sudo nano /etc/trademall/backup.env`: fill in the account ID and the two token keys.
+4. Run it once by hand, then turn on the timer:
+   ```bash
+   sudo trademall-backup
+   sudo systemctl enable --now trademall-backup.timer
+   ```
+
+Check on it: `systemctl list-timers trademall-backup.timer` and
+`journalctl -u trademall-backup -n 20`.
+
+### Restoring
+
+Restore only on purpose: this replaces the live database.
+
+```bash
+B=/var/backups/trademall/<time>             # or: rclone copy r2:trademall-backups/<time> $B (same RCLONE_* settings as the script)
+cd "$B" && sha256sum -c SHA256SUMS
+sudo systemctl stop trademall trademall-tick.timer
+cd /opt/supabase-trademall && docker compose down && rm -rf volumes/db/data && docker compose up -d
+# wait until storage.buckets exists (Supabase creates its own tables first), then:
+PGPW=$(grep ^POSTGRES_PASSWORD= .env | cut -d= -f2-)
+docker exec -i -e PGPASSWORD="$PGPW" trademall-db pg_restore -h 127.0.0.1 -U supabase_admin -d postgres \
+  --clean --if-exists --no-owner --disable-triggers < "$B/db.dump"
+sudo systemctl start trademall trademall-tick.timer
+```
+If `supabase_admin` can't log in, use the `dump_user` named in the backup's `INFO` file. Some "already exists" or "cannot drop" messages about Supabase's own objects are normal.
+Then check the user count and sign in. If the server itself was lost, first unpack
+`config.tgz` into place so the restored database keeps the same keys.
+
 ## Day to day
 
 ```bash

@@ -47,6 +47,18 @@ install -m 644 trademall.service trademall-tick.service trademall-tick.timer /et
 systemctl daemon-reload
 systemctl enable trademall.service trademall-tick.timer
 
+echo "==> Nightly backups"
+command -v rclone >/dev/null || apt-get install -y rclone
+install -m 755 backup.sh /usr/local/bin/trademall-backup
+install -m 644 trademall-backup.service trademall-backup.timer /etc/systemd/system/
+systemctl daemon-reload
+if [ ! -f /etc/trademall/backup.env ]; then
+  install -m 600 backup.env.example /etc/trademall/backup.env
+  echo "    Created /etc/trademall/backup.env: fill in the R2 backup bucket, then:"
+  echo "    sudo trademall-backup && sudo systemctl enable --now trademall-backup.timer"
+fi
+chmod 600 /etc/trademall/backup.env
+
 echo "==> Let the deploy user restart only this service"
 cat > /etc/sudoers.d/trademall-deploy <<'SUDO'
 deploy ALL=(root) NOPASSWD: /bin/systemctl restart trademall, /bin/journalctl -u trademall -n 60 --no-pager
