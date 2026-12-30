@@ -1,0 +1,15 @@
+# /etc/systemd/system/trademall-tick.service
+# Runs TradeMall's once-a-minute background jobs by calling the app
+# (impression flush, emails, billing retry, promo expiry, referrals, ...).
+[Unit]
+Description=TradeMall scheduled jobs (one tick)
+After=trademall.service
+Requires=trademall.service
+
+[Service]
+Type=oneshot
+User=trademall
+EnvironmentFile=/etc/trademall/trademall.env
+ExecStart=/usr/bin/curl --fail --silent --show-error --max-time 55 \
+  -X POST -H "Authorization: Bearer ${CRON_SECRET}" \
+  http://127.0.0.1:3001/api/worker/tick

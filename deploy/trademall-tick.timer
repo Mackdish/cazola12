@@ -1,0 +1,11 @@
+# /etc/systemd/system/trademall-tick.timer
+[Unit]
+Description=Run TradeMall scheduled jobs every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

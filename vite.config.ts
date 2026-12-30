@@ -37,14 +37,22 @@ export default defineConfig(async ({ mode, command }) => {
     react(),
   ];
 
+  // DEPLOY_TARGET=node builds a plain Node server for the VPS (Caddy in front,
+  // see deploy/). Anything else keeps the Cloudflare Workers build.
+  const deployTarget = process.env["DEPLOY_TARGET"] === "node" ? "node" : "cloudflare";
+
   if (command === "build") {
     plugins.push(
       nitro({
-        preset: "cloudflare-module",
-        cloudflare: {
-          nodeCompat: true,
-          deployConfig: true,
-        },
+        ...(deployTarget === "node"
+          ? { preset: "node-server" }
+          : {
+              preset: "cloudflare-module",
+              cloudflare: {
+                nodeCompat: true,
+                deployConfig: true,
+              },
+            }),
         output: {
           dir: "dist",
           serverDir: "dist/server",

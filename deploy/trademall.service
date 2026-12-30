@@ -1,0 +1,36 @@
+# /etc/systemd/system/trademall.service
+# The TradeMall Node server. Releases live in /srv/trademall/releases/<sha>;
+# /srv/trademall/current points at the live one (see deploy/release.sh).
+[Unit]
+Description=TradeMall web app (Node)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=trademall
+Group=trademall
+WorkingDirectory=/srv/trademall/current
+EnvironmentFile=/etc/trademall/trademall.env
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3001
+ExecStart=/usr/bin/node --enable-source-maps dist/server/index.mjs
+Restart=always
+RestartSec=3
+# Give in-flight requests time to finish on restart.
+TimeoutStopSec=20
+LimitNOFILE=65536
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/srv/trademall
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

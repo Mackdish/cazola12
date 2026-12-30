@@ -1,0 +1,76 @@
+# Builds the Node version of TradeMall and deploys it to the Contabo VPS on
+# every push to main (or by hand from the Actions tab).
+#
+# Needs these repository secrets (Settings → Secrets and variables → Actions):
+#   VPS_HOST         the server's IP address or hostname
+#   VPS_SSH_KEY      private key whose public half is in /home/deploy/.ssh/authorized_keys
+#   VPS_KNOWN_HOSTS  output of:  ssh-keyscan -p <port> <host>
+#   VPS_SSH_PORT     optional, defaults to 22
+# Until VPS_HOST is set the workflow runs the tests and skips the deploy.
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Test
+        run: npx vitest run
+
+      - name: Build (Node target)
+        run: npx vite build
+        env:
+          DEPLOY_TARGET: node
+
+      - name: Package
+        run: tar -czf release.tgz dist package.json
+
+      - name: Deploy
+        if: env.VPS_HOST != ''
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          SSH="ssh -i ~/.ssh/deploy_key -p $VPS_SSH_PORT -o BatchMode=yes"
+          RELEASE_ID="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+          scp -i ~/.ssh/deploy_key -P "$VPS_SSH_PORT" -o BatchMode=yes \
+            release.tgz "deploy@$VPS_HOST:/tmp/trademall-$RELEASE_ID.tgz"
+          scp -i ~/.ssh/deploy_key -P "$VPS_SSH_PORT" -o BatchMode=yes \
+            deploy/release.sh "deploy@$VPS_HOST:/tmp/trademall-release.sh"
+          $SSH "deploy@$VPS_HOST" \
+            "bash /tmp/trademall-release.sh '$RELEASE_ID' '/tmp/trademall-$RELEASE_ID.tgz'"
+
+      - name: Deploy skipped
+        if: env.VPS_HOST == ''
+        run: echo "::notice::VPS_HOST isn't set yet, so the build was tested but not deployed."
