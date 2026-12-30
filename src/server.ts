@@ -15,7 +15,10 @@ import {
 // per request, so this also runs on every fetch (see applyExternalSupabaseEnv).
 function applyExternalSupabaseEnv() {
   try {
-    process.env["SUPABASE_URL"] = ACTIVE_SUPABASE_URL;
+    // Server-side calls may use a private address for the same Supabase (on the
+    // VPS: http://127.0.0.1:8100) instead of going out through Cloudflare and
+    // back. Browsers always use the public URL baked in at build time.
+    process.env["SUPABASE_URL"] = process.env["SUPABASE_INTERNAL_URL"] || ACTIVE_SUPABASE_URL;
     process.env["SUPABASE_PUBLISHABLE_KEY"] = ACTIVE_SUPABASE_PUBLISHABLE_KEY;
     process.env["SUPABASE_ANON_KEY"] = ACTIVE_SUPABASE_PUBLISHABLE_KEY;
     process.env["SUPABASE_PROJECT_ID"] = ACTIVE_SUPABASE_PROJECT_ID;

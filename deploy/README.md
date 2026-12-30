@@ -1,24 +1,31 @@
 # Deploying TradeMall to the Contabo VPS
 
-The app runs as a Node server behind **Caddy**, with **Cloudflare** still in front
-(DNS proxied, orange cloud). Every push to `main` builds, tests and deploys it
-through GitHub Actions. Supabase, Resend, Payza and the R2 bucket stay exactly
-where they are.
+The app runs as a Node server on `127.0.0.1:3001` and talks to its own
+self-hosted Supabase (`/opt/supabase-trademall`, API on `127.0.0.1:8100`). Nothing
+listens on a public port: visitors reach both through the **Cloudflare Tunnel**
+`trademall`. Every push to `main` builds, tests and deploys the app through
+GitHub Actions. Resend, Payza and the R2 bucket stay where they are.
 
 ```
-visitor → Cloudflare (TLS, cache, real IP + country) → Caddy :443 → Node :3001
-                                       systemd timer → POST /api/worker/tick (every minute)
+visitor → Cloudflare (TLS, WAF, real IP + country) → tunnel → Node 127.0.0.1:3001
+browser → api.trademall.co.ke → tunnel → Supabase 127.0.0.1:8100
+Node server-side calls → Supabase 127.0.0.1:8100 directly (SUPABASE_INTERNAL_URL)
+systemd timer → POST /api/worker/tick (every minute)
 ```
 
-## 1. Cloudflare: three credentials
+Other sites on the server (bati-index.com, its Caddy and its Supabase) are not touched.
 
-1. **Origin certificate.** Go to SSL/TLS → Origin Server → *Create certificate*. Keep the defaults
-   (`trademall.co.ke`, `*.trademall.co.ke`, 15 years). Save the two parts as
-   `/etc/caddy/certs/trademall-origin.pem` and `.key` on the server. Then set
-   SSL/TLS → Overview to **Full (strict)**.
-2. **R2 API token.** Go to R2 → *Manage R2 API Tokens* → Create, with *Object Read & Write* on
+## 1. Cloudflare
+
+1. **Tunnel routes** (Zero Trust → Networks → Tunnels → `trademall` → Published application routes):
+   - `api.trademall.co.ke` → `http://127.0.0.1:8100`
+   - `vps.trademall.co.ke` → `http://127.0.0.1:3001` (for testing; the main domain is added at the switch)
+2. **WAF custom rules** (Security → WAF → Custom rules, action *Block*):
+   - `starts_with(http.request.uri.path, "/api/worker/")`
+   - `http.host eq "api.trademall.co.ke" and not starts_with(http.request.uri.path, "/auth/") and not starts_with(http.request.uri.path, "/rest/")`
+3. **R2 API token.** Go to R2 → *Manage R2 API Tokens* → Create, with *Object Read & Write* on
    bucket `trademall`. Note the Access Key ID, the Secret Access Key and your Account ID.
-3. **Workers AI token** (optional, for the backup image model). Go to My Profile → API Tokens →
+4. **Workers AI token** (optional, for the backup image model). Go to My Profile → API Tokens →
    Create, with permission *Workers AI: Read*.
 
 ## 2. Server setup (once)
@@ -34,10 +41,11 @@ sudo nano /etc/trademall/trademall.env      # copy the values from the Cloudflar
 - creates the `trademall` user (runs the app) and the `deploy` user (GitHub Actions)
 - installs the systemd service and the per-minute timer
 - lets `deploy` restart only this service
-- adds `import /etc/caddy/sites/*` to your Caddyfile, leaving your existing sites as they are
+- checks that `cloudflared` is running (it changes no web server settings)
 
-Its Caddy site only accepts connections from Cloudflare, because the app trusts
-Cloudflare's IP and country headers. Your other sites are not affected.
+In the env file, use the **self-hosted** Supabase's values:
+- `EXTERNAL_SUPABASE_SERVICE_ROLE_KEY` = `SERVICE_ROLE_KEY` from `/opt/supabase-trademall/.env`
+- `SUPABASE_INTERNAL_URL=http://127.0.0.1:8100`
 
 ## 3. GitHub: deploy key and secrets
 
@@ -58,13 +66,23 @@ Repository → Settings → Secrets and variables → Actions:
 | `VPS_KNOWN_HOSTS` | the `ssh-keyscan` output |
 | `VPS_SSH_PORT` | only if SSH isn't on 22 |
 
+And under the **Variables** tab (public values, not secrets):
+
+| Variable | Value |
+|---|---|
+| `SUPABASE_TARGET_URL` | `https://api.trademall.co.ke` |
+| `SUPABASE_TARGET_PUBLISHABLE_KEY` | `ANON_KEY` from `/opt/supabase-trademall/.env` |
+| `SUPABASE_TARGET_PROJECT_ID` | `trademall` |
+
+Without these, the VPS build would talk to Supabase Cloud.
+
 Then go to Actions → **Deploy to VPS** → *Run workflow*. Each release goes into
 `/srv/trademall/releases/<time-sha>`. If its health check fails, the previous release
 is restored automatically.
 
 ## 4. Test on vps.trademall.co.ke
 
-1. In Cloudflare DNS, add **A `vps` → VPS IP**, proxied.
+1. The tunnel route for `vps.trademall.co.ke` from step 1 is enough; no DNS record to add.
 2. Temporarily add `vps.trademall.co.ke` to `TURNSTILE_HOSTNAMES` (in the env file and in the
    Turnstile widget settings), then `sudo systemctl restart trademall`.
 3. Check each of these:
@@ -77,13 +95,20 @@ is restored automatically.
 
 ## 5. Switch the main domain
 
-1. Cloudflare → Workers → `pixel-perfect-frame-34` → Settings → Domains & Routes: **remove**
+1. **Freeze and copy the data.** Pick a quiet time. Check that no M-Pesa payment is pending,
+   take a fresh dump from Supabase Cloud and import it into `trademall-db`, exactly as in the
+   practice run (empty the database first). Users will need to sign in again.
+2. Cloudflare → Workers → `pixel-perfect-frame-34` → Settings → Domains & Routes: **remove**
    `trademall.co.ke` (and `www`, if it's listed).
-2. DNS: add **A `@` → VPS IP** and **CNAME `www` → `trademall.co.ke`**, both proxied.
-3. Hard-refresh the site and check `https://trademall.co.ke/api/public/health`.
+3. Tunnel `trademall` → add routes **`trademall.co.ke`** and **`www.trademall.co.ke`** →
+   `http://127.0.0.1:3001`. Cloudflare creates the DNS records.
+4. Put `trademall.co.ke` back as the only `TURNSTILE_HOSTNAMES` entry needed, and restart.
+5. Hard-refresh the site and check `https://trademall.co.ke/api/public/health`.
 
-To go back, re-add the custom domain to the Worker. Keep the Worker for a week as
-your fallback, then turn off its Git builds so `main` deploys only to the VPS.
+To go back, remove the two tunnel routes and re-add the custom domain to the Worker.
+Anything written on the VPS after the switch would then be missing from Cloud, so decide
+quickly. Keep the Worker for a week as your fallback, then turn off its Git builds so
+`main` deploys only to the VPS.
 
 ## Day to day
 
@@ -91,6 +116,7 @@ your fallback, then turn off its Git builds so `main` deploys only to the VPS.
 journalctl -u trademall -f              # app logs
 journalctl -u trademall-tick -n 50      # scheduled jobs
 systemctl status trademall
+cd /opt/supabase-trademall && docker compose ps   # Supabase
 ls -1t /srv/trademall/releases          # roll back by pointing "current" at an older one:
 sudo -u deploy ln -sfn /srv/trademall/releases/<id> /srv/trademall/current && sudo systemctl restart trademall
 ```
