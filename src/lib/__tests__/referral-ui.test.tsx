@@ -240,9 +240,12 @@ describe("wiring", () => {
   });
 
   it("processes referrals on the server's schedule", () => {
-    const server = read("src/server.ts");
-    expect(server).toContain('rpc("process_referrals")');
-    expect(server).toMatch(/getUTCMinutes\(\) % 5 === 0/);
+    // The jobs live in one shared module, run by the Workers cron and the VPS timer alike.
+    const tasks = read("src/lib/scheduled-tasks.server.ts");
+    expect(tasks).toContain('rpc("process_referrals")');
+    expect(tasks).toMatch(/getUTCMinutes\(\) % 5 === 0/);
+    expect(read("src/server.ts")).toContain("runScheduledTasks()");
+    expect(read("src/routes/api/worker/tick.ts")).toContain("runScheduledTasks()");
   });
 
   it("every server function requires a signed-in user, and admin ones check for admin", () => {
