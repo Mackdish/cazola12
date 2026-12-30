@@ -77,6 +77,10 @@ export default defineConfig(async ({ mode, command }) => {
     plugins,
     define: {
       ...envDefine,
+      // Bake the chosen Supabase target into every bundle (see src/lib/supabase-target.ts).
+      __TM_SUPABASE_URL__: JSON.stringify(ACTIVE_SUPABASE_URL),
+      __TM_SUPABASE_PUBLISHABLE_KEY__: JSON.stringify(ACTIVE_SUPABASE_PUBLISHABLE_KEY),
+      __TM_SUPABASE_PROJECT_ID__: JSON.stringify(ACTIVE_SUPABASE_PROJECT_ID),
       "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(ACTIVE_SUPABASE_URL),
       "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(
         ACTIVE_SUPABASE_PUBLISHABLE_KEY,

@@ -47,6 +47,16 @@ jobs:
         run: npx vite build
         env:
           DEPLOY_TARGET: node
+          # Which Supabase the VPS build talks to (repository variables, not
+          # secrets: both are public). Left empty, the build uses Supabase Cloud.
+          SUPABASE_TARGET_URL: ${{ vars.SUPABASE_TARGET_URL }}
+          SUPABASE_TARGET_PUBLISHABLE_KEY: ${{ vars.SUPABASE_TARGET_PUBLISHABLE_KEY }}
+          SUPABASE_TARGET_PROJECT_ID: ${{ vars.SUPABASE_TARGET_PROJECT_ID }}
+
+      - name: Show Supabase target
+        run: echo "::notice::VPS build uses Supabase at ${SUPABASE_TARGET_URL:-https://yluzbglqjlvcdpodabuz.supabase.co (Cloud, default)}"
+        env:
+          SUPABASE_TARGET_URL: ${{ vars.SUPABASE_TARGET_URL }}
 
       - name: Package
         run: tar -czf release.tgz dist package.json
