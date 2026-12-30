@@ -32,12 +32,6 @@ import {
   recordFraudEvent,
 } from "@/lib/fraud-detection.server";
 import { cacheDelete, cachedGet, cachedServePathGet } from "@/lib/cache.server";
-import { redis } from "@/lib/redis.server";
-import { shouldFlushBufferedImpression } from "@/lib/ad-event-policy";
-import {
-  bufferImpression,
-  type ImpressionEvent,
-} from "@/lib/impression-buffer.server";
 
 const CREATIVE_URL_TTL_SECONDS = 60 * 30;
 const DEFAULT_AD_SERVE_TIMEOUT_MS = 2500;
@@ -88,14 +82,14 @@ function cleanupCreativeCache() {
   }
 }
 
-const creativeRedisKey = (mediaAssetId: string) => `serve:creative:v1:${mediaAssetId}`;
+const creativeCacheKey = (mediaAssetId: string) => `serve:creative:v1:${mediaAssetId}`;
 /** Shorter than the 30 min signed-URL lifetime so a cached URL is never near expiry. */
-const CREATIVE_REDIS_TTL_SECONDS = 10 * 60;
+const CREATIVE_SHARED_TTL_SECONDS = 10 * 60;
 
 export function invalidateCreativeCache(mediaAssetId?: string) {
   if (mediaAssetId) {
     CREATIVE_CACHE.delete(mediaAssetId);
-    void cacheDelete(creativeRedisKey(mediaAssetId));
+    void cacheDelete(creativeCacheKey(mediaAssetId));
   } else {
     CREATIVE_CACHE.clear();
   }
@@ -273,7 +267,7 @@ async function loadCandidatesUncached(zone: ZoneContext): Promise<ServingCandida
 // request does not repeat the same 2–3 Supabase queries. Billing remains
 // authoritative and rejects stale/paused/exhausted campaigns at charge time.
 const CANDIDATE_CACHE_TTL_MS = 3_000;
-const CANDIDATE_REDIS_TTL_SECONDS = 10;
+const CANDIDATE_SHARED_TTL_SECONDS = 10;
 const CANDIDATE_CACHE_MAX_ENTRIES = 12;
 type CandidateCacheEntry = {
   expiresAt: number;
@@ -298,13 +292,12 @@ export async function loadCandidates(zone: ZoneContext): Promise<ServingCandidat
     CANDIDATE_CACHE.delete(oldestKey);
   }
 
-  // Second tier: Redis, shared by every Worker isolate. The in-process map above
-  // only helps within one isolate, so on its own most requests still pay for the
-  // full candidate query. Billing re-checks budget and campaign state on every
-  // charge, so a few seconds of staleness here cannot overspend.
+  // Second tier: the shared in-process cache (cache.server). Billing re-checks
+  // budget and campaign state on every charge, so a few seconds of staleness
+  // here cannot overspend.
   const promise = cachedGet(
     `serve:candidates:v1:${zone.zoneFormat}`,
-    CANDIDATE_REDIS_TTL_SECONDS,
+    CANDIDATE_SHARED_TTL_SECONDS,
     () => loadCandidatesUncached(zone) as unknown as Promise<never>,
   ) as unknown as Promise<ServingCandidate[]>;
   CANDIDATE_CACHE.set(key, { expiresAt: now + CANDIDATE_CACHE_TTL_MS, promise });
@@ -320,8 +313,7 @@ type CreativeUrl = { url: string; width: number | null; height: number | null };
 
 /**
  * Creative lookup = a media_assets query plus a storage signing call, per ad, per
- * request. Cache the result in-process (60s) and in Redis (10 min, shared by all
- * isolates). Only successful lookups are cached, so a creative that becomes
+ * request. Cache the result in-process (60s) and in the shared cache (10 min). Only successful lookups are cached, so a creative that becomes
  * ready is picked up on the next request.
  */
 async function creativeUrl(mediaAssetId: string): Promise<CreativeUrl | null> {
@@ -330,8 +322,8 @@ async function creativeUrl(mediaAssetId: string): Promise<CreativeUrl | null> {
   if (local) return { url: local.url, width: local.width, height: local.height };
 
   const value = (await cachedGet(
-    creativeRedisKey(mediaAssetId),
-    CREATIVE_REDIS_TTL_SECONDS,
+    creativeCacheKey(mediaAssetId),
+    CREATIVE_SHARED_TTL_SECONDS,
     () => creativeUrlFromDb(mediaAssetId) as Promise<never>,
   )) as unknown as CreativeUrl | null;
 
@@ -941,8 +933,6 @@ export async function recordImpression(
   country?: string | null,
   region?: string | null,
 ): Promise<"recorded" | "duplicate" | "failed"> {
-  const useBuffer = process.env["USE_BUFFERED_IMPRESSIONS"] === "true";
-
   // Frequency caps are consumed only after a billable impression has
   // actually been accepted. Buffering alone is not proof that billing succeeded.
   const recordDeliveredFrequencyCap = async () => {
@@ -976,48 +966,6 @@ export async function recordImpression(
     }
   };
 
-  if (useBuffer) {
-    const event: ImpressionEvent = {
-      request_id: payload.rid,
-      ad_id: payload.adId,
-      campaign_id: payload.campaignId,
-      publisher_id: payload.publisherId,
-      website_id: payload.websiteId,
-      ad_zone_id: payload.zoneId,
-      device_type: payload.device as never,
-      browser: payload.browser as never,
-      operating_system: payload.os as never,
-      country: country ?? payload.country,
-      ip_address: ipAddress,
-      user_agent: userAgent,
-      bot_score: botScore ?? null,
-      is_likely_bot: isLikelyBot ?? false,
-      region: region ?? null,
-      timestamp: Date.now(),
-    };
-
-    const buffered = await bufferImpression(event);
-    if (buffered) {
-      // The flush worker owns billing for buffered events. Do not consume the
-      // visitor's frequency cap until that billing step succeeds.
-      //
-      // Drain the buffer now instead of waiting for the per-minute cron: if
-      // the Worker's scheduled trigger isn't running, buffered impressions
-      // would otherwise never reach the database, reports or billing. The
-      // stream's consumer group makes concurrent flushes safe.
-      try {
-        const { flushImpressionBatch } = await import("@/lib/impression-buffer.server");
-        await flushImpressionBatch();
-      } catch (error) {
-        console.warn("[impression-buffer] inline flush failed; cron will retry", {
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-      return "recorded";
-    }
-
-    console.warn("[impression-buffer] buffer write failed, falling back to direct insert");
-  }
 
   const { error } = await supabaseAdmin.from("impressions").insert({
     request_id: payload.rid,
@@ -1125,37 +1073,13 @@ export async function recordClick(
   if (!ad || ad.status !== "active" || ad.approval_status !== "approved") return null;
   if (!isSafeDestination(ad.destination_url)) return null;
 
-  let impressionId = impression?.id ?? null;
-  let impressionIsLikelyBot = impression?.is_likely_bot === true;
+  const impressionId = impression?.id ?? null;
+  const impressionIsLikelyBot = impression?.is_likely_bot === true;
 
-  // A click must never manufacture its own impression: doing so allows a
-  // signed serving token to create a billable CPC event without a recorded
-  // impression beacon. If buffering is enabled, first give the durable stream
-  // a chance to materialize and process the real impression event.
-  if (
-    shouldFlushBufferedImpression(
-      Boolean(impressionId),
-      process.env["USE_BUFFERED_IMPRESSIONS"] === "true",
-    )
-  ) {
-    try {
-      const { flushImpressionBatch } = await import("@/lib/impression-buffer.server");
-      await flushImpressionBatch();
-      const { data: flushedImpression } = await supabaseAdmin
-        .from("impressions")
-        .select("id, is_likely_bot")
-        .eq("request_id", payload.rid)
-        .maybeSingle();
-      impressionId = flushedImpression?.id ?? null;
-      impressionIsLikelyBot = flushedImpression?.is_likely_bot === true;
-    } catch (error) {
-      console.warn("[ad] buffered_click_impression_lookup_failed", {
-        requestId: payload.rid,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
-
+  // A click must never manufacture its own impression: doing so would let a
+  // signed serving token create a billable CPC event without a recorded
+  // impression beacon. Impressions are written straight to the database, so
+  // the real one is already there if the ad was actually shown.
   if (!impressionId) {
     console.warn("[ad] click_without_impression_rejected", { requestId: payload.rid });
     // Preserve the visitor's navigation, but do not record or bill an

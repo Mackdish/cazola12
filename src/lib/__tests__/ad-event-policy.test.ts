@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldBillImpression, shouldFlushBufferedImpression } from "@/lib/ad-event-policy";
+import { shouldBillImpression } from "@/lib/ad-event-policy";
 
 describe("ad event billing policy", () => {
   it("does not bill impressions blocked by fraud evaluation", () => {
@@ -15,11 +15,5 @@ describe("ad event billing policy", () => {
     expect(shouldBillImpression("normal", false)).toBe(true);
     expect(shouldBillImpression("suspicious", false)).toBe(true);
     expect(shouldBillImpression("review_required", false)).toBe(true);
-  });
-
-  it("only flushes the buffer when an impression row is not yet persisted", () => {
-    expect(shouldFlushBufferedImpression(false, true)).toBe(true);
-    expect(shouldFlushBufferedImpression(true, true)).toBe(false);
-    expect(shouldFlushBufferedImpression(false, false)).toBe(false);
   });
 });

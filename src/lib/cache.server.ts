@@ -1,16 +1,16 @@
-import { redis } from "@/lib/redis.server";
+/**
+ * Read-through caches for the serving path and publisher settings.
+ *
+ * Backed by the in-process memory store (see memory-store.server.ts); Redis
+ * was removed until traffic needs a shared cache again. Every function keeps
+ * its old signature, so callers are unchanged, and a miss always falls back
+ * to the supplier (the database).
+ */
+import { memoryDelete, memoryGet, memoryIncr, memorySet } from "@/lib/memory-store.server";
 
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
-/**
- * @upstash/redis deserializes JSON automatically, so a value written with
- * `JSON.stringify(...)` comes back from `get()` already parsed (an object), not
- * as the original string. Calling `JSON.parse` on that object throws
- * ("[object Object]" is not valid JSON), which made every cache read fail and
- * fall through to the database while paying for the wasted Redis round trips.
- * Accept both shapes: raw JSON text is parsed, anything already decoded is
- * returned as is.
- */
+/** Accepts raw JSON text or an already-decoded value (kept for callers and tests). */
 export function decodeCached<T>(raw: unknown): T {
   if (typeof raw === "string") {
     try {
@@ -22,26 +22,22 @@ export function decodeCached<T>(raw: unknown): T {
   return raw as T;
 }
 
-async function getVersion(versionKey: string): Promise<number> {
-  if (!redis) return 1;
-  try {
-    const v = await redis.get<number>(versionKey);
-    if (v != null && Number.isInteger(v)) return v;
-  } catch (err) {
-    console.error("[cache] version get failed", err);
-  }
-  return 1;
+/**
+ * Values are stored as JSON text and decoded on read, so a caller can never
+ * mutate the cached copy by editing the object it got back.
+ */
+function read<T>(key: string): T | undefined {
+  const raw = memoryGet<string>(key);
+  return raw === undefined ? undefined : decodeCached<T>(raw);
 }
 
-async function bumpVersion(versionKey: string): Promise<number> {
-  if (!redis) return 1;
+function write(key: string, value: unknown, ttlSeconds: number, maxBytes = 800_000): void {
   try {
-    const next = await redis.incr(versionKey);
-    if (next === 1) await redis.expire(versionKey, 86400);
-    return next;
+    const serialized = JSON.stringify(value);
+    if (serialized.length <= maxBytes) memorySet(key, serialized, ttlSeconds);
+    else console.warn("[cache] value too large to cache", { key, bytes: serialized.length });
   } catch (err) {
-    console.error("[cache] version bump failed", err);
-    return 1;
+    console.error("[cache] set failed", err);
   }
 }
 
@@ -49,93 +45,48 @@ export async function cachedGet<T extends JsonValue>(
   key: string,
   ttlSeconds: number,
   supplier: () => Promise<T>,
-  /** Skip the write when the serialized value is larger than this (Upstash caps requests at ~1MB). */
+  /** Skip caching values whose JSON is larger than this. */
   maxBytes = 800_000,
 ): Promise<T> {
-  if (!redis) return supplier();
-
-  try {
-    const cached = await redis.get<unknown>(key);
-    if (cached !== null) {
-      return decodeCached<T>(cached);
-    }
-  } catch (err) {
-    console.error("[cache] get failed", err);
-  }
-
+  const cached = read<T>(key);
+  if (cached !== undefined) return cached;
   const value = await supplier();
-
-  try {
-    const serialized = JSON.stringify(value);
-    if (serialized.length <= maxBytes) {
-      await redis.setex(key, ttlSeconds, serialized);
-    } else {
-      console.warn("[cache] value too large to cache", { key, bytes: serialized.length });
-    }
-  } catch (err) {
-    console.error("[cache] set failed", err);
-  }
-
+  write(key, value, ttlSeconds, maxBytes);
   return value;
 }
 
 export async function cacheDelete(key: string): Promise<void> {
-  if (!redis) return;
-  try {
-    await redis.del(key);
-  } catch (err) {
-    console.error("[cache] delete failed", err);
-  }
+  memoryDelete(key);
 }
 
-export async function cachedGetVersioned<T extends JsonValue>(
-  opts: {
-    prefix: string;
-    id: string;
-    ttlSeconds: number;
-    supplier: () => Promise<T>;
-    legacyKey?: string;
-  },
-): Promise<T> {
-  const versionKey = `${opts.prefix}:${opts.id}:version`;
-  const version = await getVersion(versionKey);
+function versionOf(versionKey: string): number {
+  const v = memoryGet<number>(versionKey);
+  return typeof v === "number" && Number.isInteger(v) ? v : 1;
+}
+
+export async function cachedGetVersioned<T extends JsonValue>(opts: {
+  prefix: string;
+  id: string;
+  ttlSeconds: number;
+  supplier: () => Promise<T>;
+  legacyKey?: string;
+}): Promise<T> {
+  const version = versionOf(`${opts.prefix}:${opts.id}:version`);
   const versionedKey = `${opts.prefix}:${opts.id}:v${version}`;
 
-  if (!redis) return opts.supplier();
-
-  try {
-    const cached = await redis.get<unknown>(versionedKey);
-    if (cached !== null) {
-      return decodeCached<T>(cached);
-    }
-  } catch (err) {
-    console.error("[cache] versioned get failed", err);
-  }
-
-  if (opts.legacyKey) {
-    try {
-      const legacy = await redis.get<unknown>(opts.legacyKey);
-      if (legacy !== null) {
-        return decodeCached<T>(legacy);
-      }
-    } catch (err) {
-      console.error("[cache] legacy get failed", err);
-    }
-  }
+  const cached = read<T>(versionedKey);
+  if (cached !== undefined) return cached;
 
   const value = await opts.supplier();
-
-  try {
-    await redis.setex(versionedKey, opts.ttlSeconds, JSON.stringify(value));
-  } catch (err) {
-    console.error("[cache] versioned set failed", err);
-  }
-
+  write(versionedKey, value, opts.ttlSeconds);
   return value;
 }
 
 export async function cacheBumpVersion(prefix: string, id: string): Promise<void> {
-  await bumpVersion(`${prefix}:${id}:version`);
+  const versionKey = `${prefix}:${id}:version`;
+  // First bump goes 1 → 2, so entries cached at the default version 1 are skipped.
+  if (memoryGet<number>(versionKey) === undefined) memorySet(versionKey, 1, 86_400);
+  memoryIncr(versionKey, 86_400);
 }
 
 export async function cachedServePathGet<T extends JsonValue>(
@@ -144,35 +95,17 @@ export async function cachedServePathGet<T extends JsonValue>(
   supplier: () => Promise<T>,
 ): Promise<T> {
   const cacheKey = `zone_context:v2:${key}`;
-  if (!redis) return supplier();
-
-  try {
-    const cached = await redis.get<unknown>(cacheKey);
-    if (cached !== null) {
-      console.debug("[ad] zone_context cache_hit=true", key);
-      return decodeCached<T>(cached);
-    }
-  } catch (err) {
-    console.error("[cache] zone_context get failed", err);
+  const cached = read<T>(cacheKey);
+  if (cached !== undefined) {
+    console.debug("[ad] zone_context cache_hit=true", key);
+    return cached;
   }
-
   console.debug("[ad] zone_context cache_hit=false", key);
   const value = await supplier();
-
-  try {
-    await redis.setex(cacheKey, ttlSeconds, JSON.stringify(value));
-  } catch (err) {
-    console.error("[cache] zone_context set failed", err);
-  }
-
+  write(cacheKey, value, ttlSeconds);
   return value;
 }
 
 export async function invalidateZoneContextCache(zoneKeys: string[]): Promise<void> {
-  if (!redis || zoneKeys.length === 0) return;
-  try {
-    await Promise.all(zoneKeys.map((key) => cacheDelete(`zone_context:v2:${key}`)));
-  } catch (err) {
-    console.error("[cache] zone_context invalidation failed", err);
-  }
+  for (const key of zoneKeys) memoryDelete(`zone_context:v2:${key}`);
 }

@@ -7,11 +7,3 @@ export function shouldBillImpression(
 ): boolean {
   return fraudStatus !== "blocked" && isLikelyBot !== true;
 }
-
-/** A click may only be attributed after a persisted impression exists. */
-export function shouldFlushBufferedImpression(
-  hasPersistedImpression: boolean,
-  bufferingEnabled: boolean,
-): boolean {
-  return !hasPersistedImpression && bufferingEnabled;
-}

@@ -1,6 +1,6 @@
 /**
- * Background jobs that run once a minute: impression flush, email delivery,
- * billing retry and reconciliation, fraud blocklist sync and data retention,
+ * Background jobs that run once a minute: email delivery, billing retry and
+ * reconciliation, fraud data retention,
  * promotions expiry, referrals, and the synthetic serve check.
  *
  * Shared by both runtimes so they can never drift apart:
@@ -11,18 +11,6 @@
  * never stops the others. Jobs that run less often key off the clock.
  */
 export async function runScheduledTasks(): Promise<void> {
-  try {
-    const { flushImpressionBatch, getStreamBacklog } =
-      await import("@/lib/impression-buffer.server");
-    const backlog = await getStreamBacklog();
-    console.info("[impression-buffer] scheduled flush start", { backlog });
-
-    const result = await flushImpressionBatch();
-    console.info("[impression-buffer] scheduled flush complete", result);
-  } catch (error) {
-    console.error("[impression-buffer] scheduled flush failed", error);
-  }
-
   // Email delivery: drain scheduled lifecycle messages and campaign broadcasts every minute.
   // (Immediate emails are also sent by the request that queues them; this is the retry path.)
   try {
@@ -79,14 +67,6 @@ export async function runScheduledTasks(): Promise<void> {
     }
   } catch (error) {
     console.error("[synthetic] scheduled check failed", error);
-  }
-
-  try {
-    const { syncBlockedIpsToRedis } = await import("@/lib/fraud-center.server");
-    const syncResult = await syncBlockedIpsToRedis();
-    console.info("[blocklist] scheduled sync complete", syncResult);
-  } catch (error) {
-    console.error("[blocklist] scheduled sync failed", error);
   }
 
   try {

@@ -103,7 +103,6 @@ import { Route as ApiV1PayRouteImport } from './routes/api/v1/pay'
 import { Route as ApiV1WalletRouteImport } from './routes/api/v1/wallet'
 import { Route as ApiWebhooksResendRouteImport } from './routes/api/webhooks/resend'
 import { Route as ApiWorkerEmailDeliveryRouteImport } from './routes/api/worker/email-delivery'
-import { Route as ApiWorkerImpressionFlushRouteImport } from './routes/api/worker/impression-flush'
 import { Route as ApiWorkerTickRouteImport } from './routes/api/worker/tick'
 import { Route as AuthenticatedAdminPoliciesContentRouteImport } from './routes/_authenticated/admin.policies.content'
 import { Route as AuthenticatedAdvertiserCampaignsIndexRouteImport } from './routes/_authenticated/advertiser.campaigns.index'
@@ -650,12 +649,6 @@ const ApiWorkerEmailDeliveryRoute = ApiWorkerEmailDeliveryRouteImport.update({
   path: '/api/worker/email-delivery',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiWorkerImpressionFlushRoute =
-  ApiWorkerImpressionFlushRouteImport.update({
-    id: '/api/worker/impression-flush',
-    path: '/api/worker/impression-flush',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiWorkerTickRoute = ApiWorkerTickRouteImport.update({
   id: '/api/worker/tick',
   path: '/api/worker/tick',
@@ -901,7 +894,6 @@ export interface FileRoutesByFullPath {
   '/api/v1/wallet': typeof ApiV1WalletRouteWithChildren
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/api/worker/email-delivery': typeof ApiWorkerEmailDeliveryRoute
-  '/api/worker/impression-flush': typeof ApiWorkerImpressionFlushRoute
   '/api/worker/tick': typeof ApiWorkerTickRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/advertiser/': typeof AuthenticatedAdvertiserIndexRoute
@@ -1024,7 +1016,6 @@ export interface FileRoutesByTo {
   '/api/v1/wallet': typeof ApiV1WalletRouteWithChildren
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/api/worker/email-delivery': typeof ApiWorkerEmailDeliveryRoute
-  '/api/worker/impression-flush': typeof ApiWorkerImpressionFlushRoute
   '/api/worker/tick': typeof ApiWorkerTickRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/advertiser': typeof AuthenticatedAdvertiserIndexRoute
@@ -1151,7 +1142,6 @@ export interface FileRoutesById {
   '/api/v1/wallet': typeof ApiV1WalletRouteWithChildren
   '/api/webhooks/resend': typeof ApiWebhooksResendRoute
   '/api/worker/email-delivery': typeof ApiWorkerEmailDeliveryRoute
-  '/api/worker/impression-flush': typeof ApiWorkerImpressionFlushRoute
   '/api/worker/tick': typeof ApiWorkerTickRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/advertiser/': typeof AuthenticatedAdvertiserIndexRoute
@@ -1278,7 +1268,6 @@ export interface FileRouteTypes {
     | '/api/v1/wallet'
     | '/api/webhooks/resend'
     | '/api/worker/email-delivery'
-    | '/api/worker/impression-flush'
     | '/api/worker/tick'
     | '/admin/'
     | '/advertiser/'
@@ -1401,7 +1390,6 @@ export interface FileRouteTypes {
     | '/api/v1/wallet'
     | '/api/webhooks/resend'
     | '/api/worker/email-delivery'
-    | '/api/worker/impression-flush'
     | '/api/worker/tick'
     | '/admin'
     | '/advertiser'
@@ -1527,7 +1515,6 @@ export interface FileRouteTypes {
     | '/api/v1/wallet'
     | '/api/webhooks/resend'
     | '/api/worker/email-delivery'
-    | '/api/worker/impression-flush'
     | '/api/worker/tick'
     | '/_authenticated/admin/'
     | '/_authenticated/advertiser/'
@@ -1603,7 +1590,6 @@ export interface RootRouteChildren {
   ApiV1WalletRoute: typeof ApiV1WalletRouteWithChildren
   ApiWebhooksResendRoute: typeof ApiWebhooksResendRoute
   ApiWorkerEmailDeliveryRoute: typeof ApiWorkerEmailDeliveryRoute
-  ApiWorkerImpressionFlushRoute: typeof ApiWorkerImpressionFlushRoute
   ApiWorkerTickRoute: typeof ApiWorkerTickRoute
   ApiPublicCreativeSplatRoute: typeof ApiPublicCreativeSplatRoute
   ApiPublicPayCallbackRoute: typeof ApiPublicPayCallbackRoute
@@ -2284,13 +2270,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWorkerEmailDeliveryRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/worker/impression-flush': {
-      id: '/api/worker/impression-flush'
-      path: '/api/worker/impression-flush'
-      fullPath: '/api/worker/impression-flush'
-      preLoaderRoute: typeof ApiWorkerImpressionFlushRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/worker/tick': {
       id: '/api/worker/tick'
       path: '/api/worker/tick'
@@ -2764,7 +2743,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1WalletRoute: ApiV1WalletRouteWithChildren,
   ApiWebhooksResendRoute: ApiWebhooksResendRoute,
   ApiWorkerEmailDeliveryRoute: ApiWorkerEmailDeliveryRoute,
-  ApiWorkerImpressionFlushRoute: ApiWorkerImpressionFlushRoute,
   ApiWorkerTickRoute: ApiWorkerTickRoute,
   ApiPublicCreativeSplatRoute: ApiPublicCreativeSplatRoute,
   ApiPublicPayCallbackRoute: ApiPublicPayCallbackRoute,
