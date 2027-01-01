@@ -31,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   useAdvertiserProfile,
   useCreateAd,
+  useCreateAdGroup,
   useCreateCampaign,
   useSaveAdvertiserProfile,
   useSaveCampaign,
@@ -42,11 +43,19 @@ import { useAiGenerateAdCreative } from "@/hooks/use-ai-ad-creative";
 import { useAiGenerateAdImage } from "@/hooks/use-ai-image";
 import { useBillingSettings, useSupportedCurrencies, useWallet } from "@/hooks/use-billing";
 import { useAuth } from "@/lib/auth-context";
-import { formatCurrency, normalizeDestinationUrl } from "@/lib/advertiser-domain";
+import {
+  BROWSER_OPTIONS,
+  OS_OPTIONS,
+  formatCurrency,
+  normalizeDestinationUrl,
+} from "@/lib/advertiser-domain";
 import { fetchCampaignDetail } from "@/lib/advertiser.functions";
 import {
   DURATION_OPTIONS,
   GOALS,
+  WEEKDAY_LABELS,
+  appendUrlParams,
+  buildSchedule,
   buildTargeting,
   dailyBudgetOptions,
   defaultCampaignName,
@@ -54,6 +63,8 @@ import {
   goalById,
   planBudget,
   responsiveAdInputs,
+  reviewIssues,
+  scheduledHoursPerWeek,
   suggestedTopUp,
   type Device,
   type GoalId,
@@ -82,7 +93,29 @@ const CTA_FOR_GOAL: Record<GoalId, string> = {
   sales: "Shop Now",
   calls: "Contact Us",
   awareness: "Learn More",
+  none: "Learn More",
 };
+const ALL_DAYS = WEEKDAY_LABELS.map((d) => d.value);
+
+type AdGroupDraft = {
+  key: string;
+  name: string;
+  images: ResponsiveImage[];
+  headlines: string[];
+  descriptions: string[];
+  longHeadline: string;
+};
+
+function newGroup(index: number): AdGroupDraft {
+  return {
+    key: `g${Date.now()}-${index}`,
+    name: index === 0 ? "Main ad group" : `Ad group ${index + 1}`,
+    images: [],
+    headlines: ["", "", "", "", ""],
+    descriptions: ["", "", "", "", ""],
+    longHeadline: "",
+  };
+}
 const DEVICES: Array<{ value: Device; label: string }> = [
   { value: "mobile", label: "Phones" },
   { value: "desktop", label: "Computers" },
@@ -120,6 +153,7 @@ export function CreateAdWizard({
   const aiCopy = useAiGenerateAdCreative();
   const aiImage = useAiGenerateAdImage();
   const createAd = useCreateAd();
+  const createAdGroup = useCreateAdGroup();
   const setStatus = useSetCampaignStatus();
   const loadCampaign = useServerFn(fetchCampaignDetail);
 
@@ -132,11 +166,21 @@ export function CreateAdWizard({
   const [link, setLink] = useState("");
   const [campaignName, setCampaignName] = useState("");
   const [campaignId, setCampaignId] = useState<string | null>(null);
-  const [images, setImages] = useState<ResponsiveImage[]>([]);
-  const [headlines, setHeadlines] = useState<string[]>(["", "", "", "", ""]);
-  const [descriptions, setDescriptions] = useState<string[]>(["", "", "", "", ""]);
-  const [longHeadline, setLongHeadline] = useState("");
+  const [groups, setGroups] = useState<AdGroupDraft[]>(() => [newGroup(0)]);
+  const [activeGroup, setActiveGroup] = useState(0);
+  const [logo, setLogo] = useState<{ assetId: string } | null>(null);
+  const [urlParams, setUrlParams] = useState("");
   const [cta, setCta] = useState("");
+  const [alwaysOn, setAlwaysOn] = useState(true);
+  const [scheduleDays, setScheduleDays] = useState<string[]>(ALL_DAYS);
+  const [startHour, setStartHour] = useState(8);
+  const [endHour, setEndHour] = useState(20);
+  const [capOn, setCapOn] = useState(false);
+  const [capImpressions, setCapImpressions] = useState("3");
+  const [capPeriod, setCapPeriod] = useState<24 | 168>(24);
+  const [systems, setSystems] = useState<string[]>([]);
+  const [browsers, setBrowsers] = useState<string[]>([]);
+  const [createdGroups, setCreatedGroups] = useState<Record<string, string>>({});
   const [location, setLocation] = useState<LocationChoice>("kenya");
   const [counties, setCounties] = useState<string[]>([]);
   const [countySearch, setCountySearch] = useState("");
@@ -154,6 +198,7 @@ export function CreateAdWizard({
   const [submitted, setSubmitted] = useState(false);
   const [showTopUp, setShowTopUp] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const logoRef = useRef<HTMLInputElement>(null);
 
   const expert = mode === "expert";
   const goalInfo = goal ? goalById(goal) : null;
@@ -189,7 +234,35 @@ export function CreateAdWizard({
   const topUp = suggestedTopUp(autoPlan, balance, minimumDeposit);
   const brand = (profile.data?.business_name as string | undefined) || businessName;
   const destination = normalizeDestinationUrl(link);
+  const finalLink = destination ? appendUrlParams(destination, urlParams) : null;
+  const group = groups[Math.min(activeGroup, groups.length - 1)]!;
+  const images = group.images;
+  const headlines = group.headlines;
+  const descriptions = group.descriptions;
   const activeHeadlines = headlines.filter((h) => h.trim());
+  const updateGroup = (
+    patch: Partial<AdGroupDraft> | ((g: AdGroupDraft) => Partial<AdGroupDraft>),
+  ) =>
+    setGroups((list) =>
+      list.map((g, i) =>
+        i === Math.min(activeGroup, list.length - 1)
+          ? { ...g, ...(typeof patch === "function" ? patch(g) : patch) }
+          : g,
+      ),
+    );
+  const setImages = (fn: (list: ResponsiveImage[]) => ResponsiveImage[]) =>
+    updateGroup((g) => ({ images: fn(g.images) }));
+  const setHeadlines = (fn: (list: string[]) => string[]) =>
+    updateGroup((g) => ({ headlines: fn(g.headlines) }));
+  const setDescriptions = (fn: (list: string[]) => string[]) =>
+    updateGroup((g) => ({ descriptions: fn(g.descriptions) }));
+  const scheduleResult = alwaysOn
+    ? ({ schedule: {} } as const)
+    : buildSchedule(scheduleDays, startHour, endHour);
+  const capValue = Math.floor(Number(capImpressions));
+  const frequencyCap =
+    capOn && capValue >= 1 ? { impressions: capValue, periodHours: capPeriod } : null;
+  const hoursPerWeek = alwaysOn ? 0 : scheduledHoursPerWeek(scheduleDays, startHour, endHour);
   const visibleHeadlines = expert ? 5 : 3;
 
   useEffect(() => {
@@ -205,11 +278,17 @@ export function CreateAdWizard({
     setLink("");
     setCampaignName("");
     setCampaignId(null);
-    setImages([]);
-    setHeadlines(["", "", "", "", ""]);
-    setDescriptions(["", "", "", "", ""]);
-    setLongHeadline("");
+    setGroups([newGroup(0)]);
+    setActiveGroup(0);
+    setLogo(null);
+    setUrlParams("");
     setCta("");
+    setAlwaysOn(true);
+    setScheduleDays(ALL_DAYS);
+    setCapOn(false);
+    setSystems([]);
+    setBrowsers([]);
+    setCreatedGroups({});
     setLocation("kenya");
     setCounties([]);
     setCities("");
@@ -351,7 +430,7 @@ export function CreateAdWizard({
     // Fill only the empty boxes, so nothing typed is overwritten.
     setHeadlines((list) => fillEmpty(list, c.headlines ?? []));
     setDescriptions((list) => fillEmpty(list, c.descriptions ?? []));
-    setLongHeadline((v) => v || c.longHeadline || "");
+    updateGroup((g) => ({ longHeadline: g.longHeadline || c.longHeadline || "" }));
     const concepts = c.creativeConcepts ?? [];
     const concept = concepts.length ? concepts[images.length % concepts.length] : undefined;
     const image = await run("Designing a banner", () =>
@@ -381,8 +460,18 @@ export function CreateAdWizard({
   }
 
   function nextFromAd(): void {
-    if (images.length === 0) return void toast.error("Add at least one image.");
-    if (activeHeadlines.length === 0) return void toast.error("Add at least one headline.");
+    const index = groups.findIndex(
+      (g) => g.images.length === 0 || !g.headlines.some((h) => h.trim()),
+    );
+    if (index >= 0) {
+      setActiveGroup(index);
+      const g = groups[index]!;
+      return void toast.error(
+        `${groups.length > 1 ? `${g.name}: ` : ""}add at least one ${g.images.length === 0 ? "image" : "headline"}.`,
+      );
+    }
+    if (urlParams.trim() && !finalLink)
+      return void toast.error("Those URL parameters don't make a valid link.");
     setStep(3);
   }
 
@@ -390,12 +479,19 @@ export function CreateAdWizard({
     if (!campaignId) return;
     if (location === "counties" && counties.length === 0)
       return void toast.error("Choose at least one county, or pick all of Kenya.");
+    if (expert && "error" in scheduleResult) return void toast.error(scheduleResult.error);
+    if (expert && capOn && capValue < 1)
+      return void toast.error("Enter how many times a person may see your ad.");
     const targeting = buildTargeting({
       location,
       counties,
       cities: expert ? cities.split(",") : [],
       devices,
       websiteCategories: expert ? categories : [],
+      operatingSystems: expert ? systems : [],
+      browsers: expert ? browsers : [],
+      schedule: expert && "schedule" in scheduleResult ? scheduleResult.schedule : {},
+      frequencyCap: expert ? frequencyCap : null,
     });
     const ok = await run("Saving where your ad shows", () =>
       saveTargeting.mutateAsync({ campaignId, ...targeting } as Parameters<
@@ -426,25 +522,41 @@ export function CreateAdWizard({
   }
 
   async function publish(): Promise<void> {
-    if (!campaignId || !destination) return;
+    if (!campaignId || !finalLink) return;
     const ok = await run("Publishing", async () => {
-      const adGroupId = await defaultAdGroupId(campaignId, loadCampaign);
-      const inputs = responsiveAdInputs({
-        images,
-        headlines,
-        descriptions: expert ? descriptions : descriptions.slice(0, 1),
-        cta: cta || (goal ? CTA_FOR_GOAL[goal] : "Learn More"),
-        brand,
-        destination,
-        longHeadline: expert ? longHeadline : "",
-      });
-      // One ad per image, each created once even if publishing is retried.
+      const defaultGroupId = await defaultAdGroupId(campaignId, loadCampaign);
+      const groupIds = { ...createdGroups };
       const made = { ...createdAds };
-      for (const ad of inputs) {
-        if (made[ad.mediaAssetId]) continue;
-        const created = await createAd.mutateAsync({ campaignId, adGroupId, ...ad });
-        made[ad.mediaAssetId] = (created as { id: string }).id;
-        setCreatedAds({ ...made });
+      for (const [index, g] of groups.entries()) {
+        // The first group uses the campaign's default ad group; others are created once.
+        let adGroupId = index === 0 ? defaultGroupId : groupIds[g.key];
+        if (!adGroupId) {
+          const created = await createAdGroup.mutateAsync({
+            campaignId,
+            name: g.name.trim() || `Ad group ${index + 1}`,
+          });
+          adGroupId = (created as { id: string }).id;
+          groupIds[g.key] = adGroupId;
+          setCreatedGroups({ ...groupIds });
+        }
+        const inputs = responsiveAdInputs({
+          images: g.images,
+          headlines: g.headlines,
+          descriptions: expert ? g.descriptions : g.descriptions.slice(0, 1),
+          cta: cta || (goal ? CTA_FOR_GOAL[goal] : "Learn More"),
+          brand,
+          destination: finalLink,
+          longHeadline: expert ? g.longHeadline : "",
+          logoAssetId: expert ? (logo?.assetId ?? null) : null,
+        });
+        // One ad per image, each created once even if publishing is retried.
+        for (const ad of inputs) {
+          const key = `${g.key}:${ad.mediaAssetId}`;
+          if (made[key]) continue;
+          const created = await createAd.mutateAsync({ campaignId, adGroupId, ...ad });
+          made[key] = (created as { id: string }).id;
+          setCreatedAds({ ...made });
+        }
       }
       await setStatus.mutateAsync({ campaignId, status: "pending_review" });
       return true;
@@ -452,9 +564,42 @@ export function CreateAdWizard({
     if (ok) setSubmitted(true);
   }
 
+  async function uploadLogo(file: File): Promise<void> {
+    if (!organizationId || !campaignId || !profile.data?.id) return;
+    const asset = await run("Uploading your logo", () =>
+      uploadCreative.mutateAsync({
+        organizationId,
+        advertiserId: String(profile.data!.id),
+        campaignId,
+        file,
+      }),
+    );
+    if (asset) setLogo({ assetId: (asset as { id: string }).id });
+  }
+
   // ---------------------------------------------------------------- view
 
   const progress = ((submitted ? STEPS.length : step) / STEPS.length) * 100;
+  const issues = reviewIssues({
+    goalChosen: Boolean(goal),
+    linkValid: Boolean(finalLink),
+    groups: groups.map((g) => ({
+      name: g.name,
+      images: g.images.length,
+      headlines: g.headlines.filter((h) => h.trim()).length,
+      imageShapes: new Set(g.images.map((img) => imageShape(img.width, img.height))).size,
+    })),
+    dailyBudget: autoPlan.dailyBudget,
+    bidAmount,
+    bidType,
+    location,
+    counties: counties.length,
+    hoursPerWeek: expert ? hoursPerWeek : 0,
+    frequencyCap: expert ? frequencyCap : null,
+    walletBalance: balance,
+  }).filter((issue) => !(issue.step === 5 && topUp > 0));
+  const hasErrors = issues.some((issue) => issue.level === "error");
+  const totalImages = groups.reduce((sum, g) => sum + g.images.length, 0);
   const filteredCounties = KENYA_COUNTIES.filter((c) =>
     c.toLowerCase().includes(countySearch.trim().toLowerCase()),
   );
@@ -612,6 +757,57 @@ export function CreateAdWizard({
         {/* 3. Ad (responsive) */}
         {!submitted && step === 2 ? (
           <div className="space-y-5">
+            {expert ? (
+              <div className="space-y-2 rounded-lg border p-3">
+                <Label>Ad groups</Label>
+                <p className="text-xs text-muted-foreground">
+                  Group ads by theme, e.g. one group per product or offer, each with its own images
+                  and text.
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {groups.map((g, i) => (
+                    <Chip
+                      key={g.key}
+                      selected={i === activeGroup}
+                      onClick={() => setActiveGroup(i)}
+                    >
+                      {g.name || `Ad group ${i + 1}`} ({g.images.length})
+                    </Chip>
+                  ))}
+                  {groups.length < 5 ? (
+                    <button
+                      type="button"
+                      className="rounded-full border border-dashed px-3 py-1 text-xs font-medium hover:bg-muted/50"
+                      onClick={() => {
+                        setGroups((list) => [...list, newGroup(list.length)]);
+                        setActiveGroup(groups.length);
+                      }}
+                    >
+                      + Add ad group
+                    </button>
+                  ) : null}
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    aria-label="Ad group name"
+                    value={group.name}
+                    maxLength={80}
+                    onChange={(e) => updateGroup({ name: e.target.value })}
+                  />
+                  {groups.length > 1 && !createdGroups[group.key] && activeGroup > 0 ? (
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setGroups((list) => list.filter((_, i) => i !== activeGroup));
+                        setActiveGroup(0);
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
             <div className="space-y-2">
               <Label>Images</Label>
               <p className="text-xs text-muted-foreground">
@@ -629,7 +825,7 @@ export function CreateAdWizard({
                     <p className="mt-1 text-center text-[11px] text-muted-foreground">
                       {img.width && img.height ? `${img.width}×${img.height}` : "Image"}
                     </p>
-                    {!createdAds[img.assetId] ? (
+                    {!createdAds[`${group.key}:${img.assetId}`] ? (
                       <button
                         type="button"
                         aria-label="Remove image"
@@ -724,9 +920,9 @@ export function CreateAdWizard({
                 <Field id="wiz-long" label="Long headline (optional)">
                   <Input
                     id="wiz-long"
-                    value={longHeadline}
+                    value={group.longHeadline}
                     maxLength={120}
-                    onChange={(e) => setLongHeadline(e.target.value)}
+                    onChange={(e) => updateGroup({ longHeadline: e.target.value })}
                   />
                 </Field>
                 <div className="space-y-1.5">
@@ -739,6 +935,69 @@ export function CreateAdWizard({
                     ))}
                   </div>
                 </div>
+              </div>
+            ) : null}
+
+            {expert ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Logo (optional)</Label>
+                  <div className="flex items-center gap-3">
+                    {logo ? (
+                      <CreativePreview
+                        assetId={logo.assetId}
+                        alt="Logo"
+                        className="size-14 rounded border object-contain"
+                      />
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={Boolean(busy)}
+                      onClick={() => logoRef.current?.click()}
+                    >
+                      <Upload className="size-4" /> {logo ? "Change logo" : "Upload logo"}
+                    </Button>
+                    {logo ? (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setLogo(null)}>
+                        Remove
+                      </Button>
+                    ) : null}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Square works best, e.g. 512×512. Used for every ad.
+                  </p>
+                  <input
+                    ref={logoRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void uploadLogo(file);
+                    }}
+                  />
+                </div>
+                <Field
+                  id="wiz-params"
+                  label="URL parameters (optional)"
+                  hint={
+                    urlParams.trim()
+                      ? finalLink
+                        ? `Link: ${finalLink}`
+                        : "These don't make a valid link."
+                      : "Tracking added to every ad's link, e.g. utm_source=trademall&utm_campaign=jan"
+                  }
+                >
+                  <Input
+                    id="wiz-params"
+                    value={urlParams}
+                    onChange={(e) => setUrlParams(e.target.value)}
+                    placeholder="utm_source=trademall&utm_campaign=jan"
+                  />
+                </Field>
               </div>
             ) : null}
 
@@ -846,6 +1105,124 @@ export function CreateAdWizard({
                       {c.label}
                     </Chip>
                   ))}
+                </div>
+              </div>
+            ) : null}
+            {expert ? (
+              <div className="space-y-4 rounded-lg border p-3">
+                <p className="text-sm font-medium">Additional settings</p>
+
+                <div className="space-y-2">
+                  <Label>Ad schedule</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Choice selected={alwaysOn} onClick={() => setAlwaysOn(true)}>
+                      Any time
+                    </Choice>
+                    <Choice selected={!alwaysOn} onClick={() => setAlwaysOn(false)}>
+                      Set days and hours
+                    </Choice>
+                  </div>
+                  {!alwaysOn ? (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        {WEEKDAY_LABELS.map((d) => (
+                          <Chip
+                            key={d.value}
+                            selected={scheduleDays.includes(d.value)}
+                            onClick={() => setScheduleDays((list) => toggle(list, d.value))}
+                          >
+                            {d.label}
+                          </Chip>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <span>From</span>
+                        <HourSelect
+                          label="Start time"
+                          value={startHour}
+                          onChange={setStartHour}
+                          max={23}
+                        />
+                        <span>to</span>
+                        <HourSelect
+                          label="End time"
+                          value={endHour}
+                          onChange={setEndHour}
+                          min={1}
+                        />
+                        <span className="text-xs text-muted-foreground">Nairobi time</span>
+                      </div>
+                      {"error" in scheduleResult ? (
+                        <p className="text-xs text-destructive">{scheduleResult.error}</p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Frequency cap</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Choice selected={!capOn} onClick={() => setCapOn(false)}>
+                      No limit
+                    </Choice>
+                    <Choice selected={capOn} onClick={() => setCapOn(true)}>
+                      Limit per person
+                    </Choice>
+                  </div>
+                  {capOn ? (
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span>Show at most</span>
+                      <Input
+                        aria-label="Times per person"
+                        inputMode="numeric"
+                        className="w-20"
+                        value={capImpressions}
+                        onChange={(e) => setCapImpressions(e.target.value.replace(/[^\d]/g, ""))}
+                      />
+                      <span>times per person per</span>
+                      <select
+                        aria-label="Period"
+                        className="rounded-md border bg-background px-2 py-1.5 text-sm"
+                        value={capPeriod}
+                        onChange={(e) => setCapPeriod(Number(e.target.value) === 168 ? 168 : 24)}
+                      >
+                        <option value={24}>day</option>
+                        <option value={168}>week</option>
+                      </select>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Operating systems</Label>
+                  <p className="text-xs text-muted-foreground">Leave all off for every system.</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {OS_OPTIONS.map((o) => (
+                      <Chip
+                        key={o.value}
+                        selected={systems.includes(o.value)}
+                        onClick={() => setSystems((list) => toggle(list, o.value))}
+                      >
+                        {o.label}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Browsers</Label>
+                  <p className="text-xs text-muted-foreground">Leave all off for every browser.</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {BROWSER_OPTIONS.map((o) => (
+                      <Chip
+                        key={o.value}
+                        selected={browsers.includes(o.value)}
+                        onClick={() => setBrowsers((list) => toggle(list, o.value))}
+                      >
+                        {o.label}
+                      </Chip>
+                    ))}
+                  </div>
                 </div>
               </div>
             ) : null}
@@ -964,12 +1341,14 @@ export function CreateAdWizard({
               <dt className="text-muted-foreground">Business</dt>
               <dd className="truncate font-medium">{brand}</dd>
               <dt className="text-muted-foreground">Link</dt>
-              <dd className="truncate">{destination}</dd>
+              <dd className="break-all">{finalLink ?? destination}</dd>
               <dt className="text-muted-foreground">Ad</dt>
               <dd>
-                {images.length} image{images.length === 1 ? "" : "s"} · {activeHeadlines.length}{" "}
-                headline
-                {activeHeadlines.length === 1 ? "" : "s"}
+                {totalImages} image{totalImages === 1 ? "" : "s"}
+                {groups.length > 1
+                  ? ` in ${groups.length} ad groups`
+                  : ` · ${activeHeadlines.length} headline${activeHeadlines.length === 1 ? "" : "s"}`}
+                {expert && logo ? " · logo" : ""}
               </dd>
               <dt className="text-muted-foreground">Where</dt>
               <dd>
@@ -992,9 +1371,68 @@ export function CreateAdWizard({
                 {formatCurrency(bidAmount, "KES")}{" "}
                 {bidType === "cpm" ? "per 1,000 views" : "per click"}
               </dd>
+              {expert && groups.length > 1 ? (
+                <>
+                  <dt className="text-muted-foreground">Ad groups</dt>
+                  <dd>{groups.map((g) => `${g.name} (${g.images.length})`).join(", ")}</dd>
+                </>
+              ) : null}
+              {expert && !alwaysOn && "schedule" in scheduleResult ? (
+                <>
+                  <dt className="text-muted-foreground">Schedule</dt>
+                  <dd>
+                    {scheduleDays.length === 7
+                      ? "Every day"
+                      : WEEKDAY_LABELS.filter((d) => scheduleDays.includes(d.value))
+                          .map((d) => d.label)
+                          .join(", ")}
+                    , {hourLabel(startHour)}–{hourLabel(endHour)}
+                  </dd>
+                </>
+              ) : null}
+              {expert && frequencyCap ? (
+                <>
+                  <dt className="text-muted-foreground">Limit</dt>
+                  <dd>
+                    {frequencyCap.impressions} per person per{" "}
+                    {frequencyCap.periodHours === 168 ? "week" : "day"}
+                  </dd>
+                </>
+              ) : null}
               <dt className="text-muted-foreground">Wallet</dt>
               <dd>{formatCurrency(balance, "KES")}</dd>
             </dl>
+
+            {issues.length ? (
+              <ul className="space-y-2" aria-label="Things to check">
+                {issues.map((issue) => (
+                  <li
+                    key={issue.message}
+                    className={cn(
+                      "flex items-start justify-between gap-3 rounded-lg border p-2.5 text-sm",
+                      issue.level === "error"
+                        ? "border-destructive/40 bg-destructive/5"
+                        : "border-amber-500/30 bg-amber-500/5",
+                    )}
+                  >
+                    <span>
+                      <strong>{issue.level === "error" ? "Fix: " : "Check: "}</strong>
+                      {issue.message}
+                    </span>
+                    {issue.step !== 5 ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="shrink-0"
+                        onClick={() => setStep(issue.step)}
+                      >
+                        {issue.fix}
+                      </Button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
 
             {topUp > 0 && organizationId ? (
               <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
@@ -1018,7 +1456,7 @@ export function CreateAdWizard({
             ) : null}
 
             <Footer back={() => setStep(4)}>
-              <Button onClick={() => void publish()} disabled={Boolean(busy)}>
+              <Button onClick={() => void publish()} disabled={Boolean(busy) || hasErrors}>
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <Rocket className="size-4" />}
                 {busy ?? "Publish"}
               </Button>
@@ -1031,6 +1469,46 @@ export function CreateAdWizard({
 }
 
 // ----------------------------------------------------------------- helpers
+
+function imageShape(width: number, height: number): "square" | "wide" | "tall" {
+  if (!width || !height) return "square";
+  const ratio = width / height;
+  return ratio > 1.2 ? "wide" : ratio < 0.83 ? "tall" : "square";
+}
+
+function hourLabel(hour: number): string {
+  return `${String(hour % 24).padStart(2, "0")}:00`;
+}
+
+function HourSelect({
+  label,
+  value,
+  onChange,
+  min = 0,
+  max = 24,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+}) {
+  const hours = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  return (
+    <select
+      aria-label={label}
+      className="rounded-md border bg-background px-2 py-1.5 text-sm"
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+    >
+      {hours.map((h) => (
+        <option key={h} value={h}>
+          {h === 24 ? "24:00 (midnight)" : hourLabel(h)}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 function fillEmpty(current: string[], suggestions: string[]): string[] {
   const queue = suggestions.map((s) => s.trim()).filter((s) => s && !current.includes(s));

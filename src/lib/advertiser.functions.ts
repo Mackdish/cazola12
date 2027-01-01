@@ -247,9 +247,11 @@ export const saveCampaignTargeting = createServerFn({ method: "POST" })
         operatingSystems: z.array(osEnum).max(6).default([]),
         browsers: z.array(browserEnum).max(6).default([]),
         websiteCategories: z.array(categoryEnum).max(15).default([]),
+        // Weekday → hour ranges, plus an optional IANA time zone the hours are
+        // in (e.g. "Africa/Nairobi"); without one, hours are UTC.
         schedule: z
-          .record(
-            z.string(),
+          .object({ timezone: z.string().trim().min(3).max(64).optional() })
+          .catchall(
             z.array(
               z.object({
                 start: z.number().int().min(0).max(23),
@@ -268,7 +270,9 @@ export const saveCampaignTargeting = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(({ data, context }) => saveTargeting(context, data));
+  .handler(({ data, context }) =>
+    saveTargeting(context, data as Parameters<typeof saveTargeting>[1]),
+  );
 
 // ------------------------------------------------------------------- media
 

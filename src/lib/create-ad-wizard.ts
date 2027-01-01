@@ -113,7 +113,7 @@ export function suggestedTopUp(
 
 // ---------------------------------------------------------------- Google-style
 
-export type GoalId = "visits" | "sales" | "calls" | "awareness";
+export type GoalId = "visits" | "sales" | "calls" | "awareness" | "none";
 
 /** Start with a goal, like Google Ads: the goal picks the objective and how you pay. */
 export const GOALS: Array<{
@@ -156,6 +156,14 @@ export const GOALS: Array<{
     bidType: "cpm",
     linkHint: "Your website or social page, starting with https://",
   },
+  {
+    id: "none",
+    title: "Create without a goal",
+    description: "Choose every setting yourself, with no suggestions.",
+    objective: "traffic",
+    bidType: "cpc",
+    linkHint: "Where people should go when they click, starting with https://",
+  },
 ];
 
 export function goalById(id: GoalId) {
@@ -172,6 +180,10 @@ export function buildTargeting(input: {
   cities?: string[];
   devices: Device[];
   websiteCategories?: string[];
+  operatingSystems?: string[];
+  browsers?: string[];
+  schedule?: Record<string, unknown>;
+  frequencyCap?: { impressions: number; periodHours: number } | null;
 }) {
   const allDevices = input.devices.length === 0 || input.devices.length === 3;
   return {
@@ -182,11 +194,177 @@ export function buildTargeting(input: {
         ? []
         : [...new Set((input.cities ?? []).map((c) => c.trim()).filter(Boolean))],
     devices: allDevices ? [] : [...new Set(input.devices)],
-    operatingSystems: [] as string[],
-    browsers: [] as string[],
+    operatingSystems: [...new Set(input.operatingSystems ?? [])],
+    browsers: [...new Set(input.browsers ?? [])],
     websiteCategories: [...new Set(input.websiteCategories ?? [])],
-    schedule: {},
+    schedule: input.schedule ?? {},
+    frequencyCap: input.frequencyCap ?? null,
   };
+}
+
+export const WEEKDAY_LABELS: Array<{ value: string; label: string }> = [
+  { value: "mon", label: "Mon" },
+  { value: "tue", label: "Tue" },
+  { value: "wed", label: "Wed" },
+  { value: "thu", label: "Thu" },
+  { value: "fri", label: "Fri" },
+  { value: "sat", label: "Sat" },
+  { value: "sun", label: "Sun" },
+];
+
+/**
+ * Ad schedule: the chosen days, between two hours, in Nairobi time (the
+ * server converts using the time zone). All days and 0–24 means "any time",
+ * saved as an empty schedule.
+ */
+export function buildSchedule(days: string[], startHour: number, endHour: number) {
+  const start = Math.max(0, Math.min(23, Math.floor(startHour)));
+  const end = Math.max(1, Math.min(24, Math.floor(endHour)));
+  if (end <= start) return { error: "The end time must be after the start time." } as const;
+  if (days.length === 0) return { error: "Choose at least one day." } as const;
+  if (days.length === 7 && start === 0 && end === 24) return { schedule: {} } as const;
+  const schedule: Record<string, unknown> = { timezone: "Africa/Nairobi" };
+  for (const day of days) schedule[day] = [{ start, end }];
+  return { schedule } as const;
+}
+
+/** Hours a week the schedule allows (168 = always). */
+export function scheduledHoursPerWeek(days: string[], startHour: number, endHour: number): number {
+  return Math.max(0, endHour - startHour) * days.length;
+}
+
+/**
+ * "URL parameters" (Google's final URL suffix): tracking parameters added
+ * to every ad's link, e.g. utm_source=trademall&utm_campaign=jan.
+ * Returns null if the combination isn't a valid https link.
+ */
+export function appendUrlParams(url: string, suffix: string): string | null {
+  const clean = suffix.trim().replace(/^[?&]+/, "");
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") return null;
+    if (!clean) return parsed.toString();
+    for (const [key, value] of new URLSearchParams(clean)) parsed.searchParams.set(key, value);
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export type ReviewIssue = {
+  level: "error" | "warning";
+  message: string;
+  step: number;
+  fix: string;
+};
+
+/** Problems to fix before publishing (errors) or worth a look (warnings), each linked to its step. */
+export function reviewIssues(input: {
+  goalChosen: boolean;
+  linkValid: boolean;
+  groups: Array<{ name: string; images: number; headlines: number; imageShapes: number }>;
+  dailyBudget: number;
+  bidAmount: number;
+  bidType: "cpc" | "cpm";
+  location: LocationChoice;
+  counties: number;
+  hoursPerWeek: number;
+  frequencyCap: { impressions: number; periodHours: number } | null;
+  walletBalance: number;
+}): ReviewIssue[] {
+  const issues: ReviewIssue[] = [];
+  const steps = { goal: 0, business: 1, ad: 2, customers: 3, budget: 4 };
+  if (!input.goalChosen)
+    issues.push({
+      level: "error",
+      message: "Choose a goal.",
+      step: steps.goal,
+      fix: "Choose goal",
+    });
+  if (!input.linkValid)
+    issues.push({
+      level: "error",
+      message: "The link isn't a valid https address.",
+      step: steps.business,
+      fix: "Fix link",
+    });
+  const multi = input.groups.length > 1;
+  for (const group of input.groups) {
+    const where = multi ? ` in “${group.name}”` : "";
+    if (group.images === 0)
+      issues.push({
+        level: "error",
+        message: `Add at least one image${where}.`,
+        step: steps.ad,
+        fix: "Add image",
+      });
+    if (group.headlines === 0)
+      issues.push({
+        level: "error",
+        message: `Add at least one headline${where}.`,
+        step: steps.ad,
+        fix: "Add headline",
+      });
+    if (group.images > 0 && group.imageShapes < 2)
+      issues.push({
+        level: "warning",
+        message: `Only one image shape${where}. Add a wide or tall one to fit more ad spaces.`,
+        step: steps.ad,
+        fix: "Add images",
+      });
+    if (group.headlines === 1)
+      issues.push({
+        level: "warning",
+        message: `Only one headline${where}. A few different ones help you learn what works.`,
+        step: steps.ad,
+        fix: "Add headlines",
+      });
+  }
+  if (input.location === "counties" && input.counties === 0)
+    issues.push({
+      level: "error",
+      message: "Choose at least one county.",
+      step: steps.customers,
+      fix: "Choose counties",
+    });
+  if (input.hoursPerWeek > 0 && input.hoursPerWeek < 20)
+    issues.push({
+      level: "warning",
+      message: `Your schedule allows only ${input.hoursPerWeek} hours a week, so your ad will show rarely.`,
+      step: steps.customers,
+      fix: "Widen schedule",
+    });
+  if (
+    input.frequencyCap &&
+    input.frequencyCap.impressions <= 1 &&
+    input.frequencyCap.periodHours >= 24
+  )
+    issues.push({
+      level: "warning",
+      message:
+        "Showing your ad only once a day per person limits how many people see it repeatedly.",
+      step: steps.customers,
+      fix: "Change limit",
+    });
+  const units =
+    input.bidType === "cpm"
+      ? (input.dailyBudget / Math.max(input.bidAmount, 0.01)) * 1000
+      : input.dailyBudget / Math.max(input.bidAmount, 0.01);
+  if (input.bidType === "cpc" && units < 10)
+    issues.push({
+      level: "warning",
+      message: `Your daily budget covers only about ${Math.floor(units)} clicks at this bid.`,
+      step: steps.budget,
+      fix: "Adjust budget",
+    });
+  if (input.walletBalance <= 0)
+    issues.push({
+      level: "warning",
+      message: "Your wallet is empty. The ad can be approved, but it won't show until you top up.",
+      step: 5,
+      fix: "Top up below",
+    });
+  return issues;
 }
 
 export type ResponsiveImage = { assetId: string; format: AdFormat; width: number; height: number };
@@ -205,6 +383,7 @@ export function responsiveAdInputs(input: {
   brand: string;
   destination: string;
   longHeadline?: string;
+  logoAssetId?: string | null;
 }) {
   const headlines = input.headlines
     .map((h) => h.trim())
@@ -228,6 +407,7 @@ export function responsiveAdInputs(input: {
     destinationUrl: input.destination,
     mediaAssetId: img.assetId,
     brandName: input.brand || null,
+    logoMediaAssetId: input.logoAssetId || null,
     headlines: headlines.length ? headlines : [mainHeadline],
     longHeadline: input.longHeadline?.trim() || null,
     descriptions,

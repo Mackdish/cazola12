@@ -6,6 +6,7 @@
  * assert platform roles before touching gated columns.
  */
 import { campaignChangeError, campaignEditRules } from "@/lib/campaign-edit-rules";
+import type { TargetingSchedule } from "@/lib/advertiser-domain";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
@@ -785,7 +786,7 @@ export async function saveTargeting(
     operatingSystems: OsType[];
     browsers: BrowserType[];
     websiteCategories: WebsiteCategory[];
-    schedule: Record<string, Array<{ start: number; end: number }>>;
+    schedule: TargetingSchedule;
     frequencyCap?: { impressions: number; periodHours: number } | null | undefined;
   },
 ) {

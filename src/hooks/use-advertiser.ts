@@ -44,6 +44,7 @@ import {
   type CampaignStatus,
   type DeviceType,
   type OsType,
+  type TargetingSchedule,
 } from "@/lib/advertiser-domain";
 import type { WebsiteCategory } from "@/lib/publisher-domain";
 
@@ -268,8 +269,9 @@ export function useSaveTargeting() {
       operatingSystems: OsType[];
       browsers: BrowserType[];
       websiteCategories: WebsiteCategory[];
-      schedule: Record<string, Array<{ start: number; end: number }>>;
-    }) => fn({ data: input }),
+      schedule: TargetingSchedule;
+      frequencyCap?: { impressions: number; periodHours: number } | null;
+    }) => fn({ data: input as never }),
     onSuccess: invalidate,
   });
 }
