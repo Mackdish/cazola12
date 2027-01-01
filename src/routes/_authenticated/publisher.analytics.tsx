@@ -83,7 +83,7 @@ function Page() {
 
   const analytics = usePublisherAnalytics(filters);
   const exportMutation = useExportPublisherAnalytics();
-  const currency = billing.data?.currency ?? "USD";
+  const currency = billing.data?.currency ?? "KES";
 
   const handleExport = async () => {
     const result = await exportMutation.mutateAsync(filters);
@@ -359,7 +359,7 @@ function BreakdownTable({
   rows,
   columns,
   formatCtr = false,
-  currency = "USD",
+  currency = "KES",
 }: {
   rows: BreakdownRow[];
   columns: string[];

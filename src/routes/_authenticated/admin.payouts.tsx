@@ -56,7 +56,7 @@ function Page() {
   const rows = (payouts.data ?? []) as Row[];
   const pending = rows.filter((row) => row.status === "pending");
   const approved = rows.filter((row) => row.status === "approved");
-  const currency = billing.data?.currency ?? "USD";
+  const currency = billing.data?.currency ?? "KES";
 
   function act(row: Row, status: PayoutStatus) {
     const ref = reference[row.id]?.trim() ?? "";

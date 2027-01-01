@@ -154,13 +154,13 @@ function AdminOverview() {
         />
         <MetricCard
           label="Advertiser spend"
-          value={formatCurrency(totalSpend, billing.data?.currency ?? "USD")}
+          value={formatCurrency(totalSpend, billing.data?.currency ?? "KES")}
           hint="Total billed"
           icon={<DollarSign className="size-4" />}
         />
         <MetricCard
           label="Platform revenue"
-          value={formatCurrency(totalPlatformRevenue, billing.data?.currency ?? "USD")}
+          value={formatCurrency(totalPlatformRevenue, billing.data?.currency ?? "KES")}
           hint="Net margin"
           icon={<Wallet className="size-4" />}
         />
@@ -169,7 +169,7 @@ function AdminOverview() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <MetricCard
           label="Publisher earnings"
-          value={formatCurrency(totalPublisherEarnings, billing.data?.currency ?? "USD")}
+          value={formatCurrency(totalPublisherEarnings, billing.data?.currency ?? "KES")}
           hint="Owed to supply"
           icon={<TrendingUp className="size-4" />}
         />

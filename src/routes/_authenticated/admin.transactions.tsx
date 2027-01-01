@@ -76,7 +76,7 @@ function Page() {
 
   const totals = ledger.data?.totals;
   const grossBilled = totals?.grossSpend ?? 0;
-  const currency = billing.data?.currency ?? "USD";
+  const currency = billing.data?.currency ?? "KES";
   const publisherEarnings = totals?.publisherShare ?? 0;
   const platformRevenue = totals?.platformRevenue ?? 0;
 

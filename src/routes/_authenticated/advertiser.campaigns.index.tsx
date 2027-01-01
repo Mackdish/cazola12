@@ -117,7 +117,7 @@ function CampaignsPage() {
       align: "right",
       cell: (row) => (
         <span className="text-numeric">
-          {formatCurrency(row.total_budget, billing.data?.currency ?? "USD")}
+          {formatCurrency(row.total_budget, billing.data?.currency ?? "KES")}
         </span>
       ),
     },
