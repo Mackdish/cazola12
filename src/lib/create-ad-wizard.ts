@@ -110,3 +110,128 @@ export function suggestedTopUp(
   if (shortfall <= 0) return 0;
   return Math.max(Math.ceil(shortfall), Math.ceil(minimumDeposit || 0));
 }
+
+// ---------------------------------------------------------------- Google-style
+
+export type GoalId = "visits" | "sales" | "calls" | "awareness";
+
+/** Start with a goal, like Google Ads: the goal picks the objective and how you pay. */
+export const GOALS: Array<{
+  id: GoalId;
+  title: string;
+  description: string;
+  objective: "traffic" | "conversions" | "engagement" | "awareness";
+  bidType: "cpc" | "cpm";
+  linkHint: string;
+}> = [
+  {
+    id: "visits",
+    title: "More website visits",
+    description: "Bring people to your website or shop page.",
+    objective: "traffic",
+    bidType: "cpc",
+    linkHint: "Your website or shop page, starting with https://",
+  },
+  {
+    id: "sales",
+    title: "More sales or sign-ups",
+    description: "Send people straight to where they buy, book or register.",
+    objective: "conversions",
+    bidType: "cpc",
+    linkHint: "The page where people buy, book or sign up, starting with https://",
+  },
+  {
+    id: "calls",
+    title: "More calls or WhatsApp messages",
+    description: "Get people to contact you directly.",
+    objective: "engagement",
+    bidType: "cpc",
+    linkHint: "A WhatsApp link like https://wa.me/254712345678, or your contact page",
+  },
+  {
+    id: "awareness",
+    title: "Get your business known",
+    description: "Show your brand to as many people as possible. You pay per 1,000 views.",
+    objective: "awareness",
+    bidType: "cpm",
+    linkHint: "Your website or social page, starting with https://",
+  },
+];
+
+export function goalById(id: GoalId) {
+  return GOALS.find((g) => g.id === id) ?? GOALS[0]!;
+}
+
+export type LocationChoice = "kenya" | "counties" | "anywhere";
+export type Device = "desktop" | "mobile" | "tablet";
+
+/** The targeting the "Where are your customers?" step saves. Empty list = no limit. */
+export function buildTargeting(input: {
+  location: LocationChoice;
+  counties: string[];
+  cities?: string[];
+  devices: Device[];
+  websiteCategories?: string[];
+}) {
+  const allDevices = input.devices.length === 0 || input.devices.length === 3;
+  return {
+    countries: input.location === "anywhere" ? [] : ["KE"],
+    counties: input.location === "counties" ? [...new Set(input.counties)] : [],
+    cities:
+      input.location === "anywhere"
+        ? []
+        : [...new Set((input.cities ?? []).map((c) => c.trim()).filter(Boolean))],
+    devices: allDevices ? [] : [...new Set(input.devices)],
+    operatingSystems: [] as string[],
+    browsers: [] as string[],
+    websiteCategories: [...new Set(input.websiteCategories ?? [])],
+    schedule: {},
+  };
+}
+
+export type ResponsiveImage = { assetId: string; format: AdFormat; width: number; height: number };
+
+/**
+ * A responsive ad, Google style: several images plus headlines and
+ * descriptions. TradeMall serves one image per ad space, so it becomes one ad
+ * per image, each sized for the spaces it fits, sharing the same text and
+ * link. The engine then picks the best-fitting image for every space.
+ */
+export function responsiveAdInputs(input: {
+  images: ResponsiveImage[];
+  headlines: string[];
+  descriptions: string[];
+  cta: string;
+  brand: string;
+  destination: string;
+  longHeadline?: string;
+}) {
+  const headlines = input.headlines
+    .map((h) => h.trim())
+    .filter(Boolean)
+    .slice(0, 5);
+  const descriptions = input.descriptions
+    .map((d) => d.trim())
+    .filter(Boolean)
+    .slice(0, 5);
+  const mainHeadline = headlines[0] || input.brand || "Ad";
+  const unique = input.images.filter(
+    (img, i, all) => all.findIndex((x) => x.assetId === img.assetId) === i,
+  );
+  return unique.slice(0, 5).map((img) => ({
+    name: `${mainHeadline.slice(0, 90)} · ${img.format === "responsive" ? `${img.width}×${img.height}` : img.format}`.slice(
+      0,
+      120,
+    ),
+    format: img.format,
+    adType: "static_image" as const,
+    destinationUrl: input.destination,
+    mediaAssetId: img.assetId,
+    brandName: input.brand || null,
+    headlines: headlines.length ? headlines : [mainHeadline],
+    longHeadline: input.longHeadline?.trim() || null,
+    descriptions,
+    cta: input.cta || "Learn More",
+    optimization: "auto_optimize" as const,
+  }));
+}
