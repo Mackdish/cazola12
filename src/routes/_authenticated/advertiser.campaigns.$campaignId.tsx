@@ -42,7 +42,7 @@ function CampaignDetailPage() {
   const { data: detail, isLoading, error, refetch } = useCampaignDetail(campaignId);
   if (isLoading) return <WorkspaceGuard workspace="advertiser"><LoadingState rows={3} label="Loading campaign" /></WorkspaceGuard>;
   if (error || !detail) return <WorkspaceGuard workspace="advertiser"><ErrorState title="Couldn't load campaign" message={error ? toFriendlyError(error).message : "That campaign doesn't exist or you don't have access to it."} onRetry={() => void refetch()} /></WorkspaceGuard>;
-  return <WorkspaceGuard workspace="advertiser"><CampaignDetailView detail={detail} currency={billing.data?.currency ?? "USD"} /></WorkspaceGuard>;
+  return <WorkspaceGuard workspace="advertiser"><CampaignDetailView detail={detail} currency={billing.data?.currency ?? "KES"} /></WorkspaceGuard>;
 }
 
 function CampaignDetailView({ detail, currency }: { detail: CampaignDetail; currency: string }) {

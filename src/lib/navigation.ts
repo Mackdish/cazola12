@@ -90,7 +90,6 @@ export const WORKSPACE_NAV: Record<Workspace, NavSection[]> = {
       title: "Platform",
       items: [
         { label: "Email", to: "/admin/email", icon: Mail },
-        { label: "Email", to: "/admin/email", icon: Mail },
         { label: "Email preferences", to: "/email-preferences", icon: Mail },
         { label: "Settings", to: "/admin/settings", icon: Settings },
         { label: "Blog", to: "/admin/blog", icon: FileText },
@@ -101,7 +100,7 @@ export const WORKSPACE_NAV: Record<Workspace, NavSection[]> = {
   ],
   advertiser: [
     {
-      title: "Demand",
+      title: "Advertise",
       items: [
         { label: "Dashboard", to: "/advertiser", icon: LayoutDashboard },
         { label: "Campaigns", to: "/advertiser/campaigns", icon: Sparkles },
@@ -119,7 +118,7 @@ export const WORKSPACE_NAV: Record<Workspace, NavSection[]> = {
       ],
     },
     {
-      title: "Developer",
+      title: "Advanced",
       items: [{ label: "API", to: "/advertiser/api", icon: Key }],
     },
     {
@@ -129,15 +128,12 @@ export const WORKSPACE_NAV: Record<Workspace, NavSection[]> = {
   ],
   publisher: [
     {
-      title: "Supply",
+      title: "Your sites",
       items: [
         { label: "Dashboard", to: "/publisher", icon: LayoutDashboard },
         { label: "Get started", to: "/publisher/get-started", icon: Rocket },
         { label: "Websites", to: "/publisher/websites", icon: Globe },
         { label: "Ad Zones", to: "/publisher/ad-zones", icon: Image },
-        { label: "Policy Center", to: "/publisher/policies", icon: Gavel },
-        { label: "Ad Preview", to: "/publisher/ad-preview", icon: Eye },
-        { label: "Delivery sandbox", to: "/publisher/sandbox", icon: FlaskConical },
       ],
     },
     {
@@ -150,12 +146,20 @@ export const WORKSPACE_NAV: Record<Workspace, NavSection[]> = {
       ],
     },
     {
-      title: "Developer",
-      items: [{ label: "API", to: "/publisher/api", icon: Key }],
+      // Tools for developers and troubleshooting; most publishers never need them.
+      title: "Advanced",
+      items: [
+        { label: "Ad Preview", to: "/publisher/ad-preview", icon: Eye },
+        { label: "Delivery sandbox", to: "/publisher/sandbox", icon: FlaskConical },
+        { label: "API", to: "/publisher/api", icon: Key },
+      ],
     },
     {
       title: "Account",
-      items: [{ label: "Settings", to: "/publisher/settings", icon: Settings }],
+      items: [
+        { label: "Settings", to: "/publisher/settings", icon: Settings },
+        { label: "Policy Center", to: "/publisher/policies", icon: Gavel },
+      ],
     },
   ],
 };

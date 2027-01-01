@@ -75,7 +75,7 @@ function Page() {
   const rows = (payouts.data ?? []) as PayoutRow[];
   const available = earnings.data?.summary.available ?? 0;
   const canManage = role === "owner" || role === "admin";
-  const currency = settings.data?.currency ?? "USD";
+  const currency = settings.data?.currency ?? "KES";
   const blocker = payoutBlocker({
     available,
     minimumPayout: settings.data?.minimumPayoutAmount ?? 0,

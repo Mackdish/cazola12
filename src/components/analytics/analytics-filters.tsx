@@ -122,7 +122,7 @@ export function MetricCard({
   value,
   hint,
   format = "number",
-  currency = "USD",
+  currency = "KES",
 }: {
   label: string;
   value: number;

@@ -69,7 +69,7 @@ function Page() {
   const analytics = useAdminAnalytics(filters);
   const campaignInsights = useAdminCampaignInsights(filters);
   const exportMutation = useExportAdminAnalytics();
-  const currency = billing.data?.currency ?? "USD";
+  const currency = billing.data?.currency ?? "KES";
 
   const handleExport = async () => {
     const result = await exportMutation.mutateAsync(filters);
@@ -304,7 +304,7 @@ function BreakdownTable({
   rows,
   columns,
   formatCtr = false,
-  currency = "USD",
+  currency = "KES",
 }: {
   rows: BreakdownRow[];
   columns: string[];

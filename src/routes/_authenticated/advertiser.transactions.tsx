@@ -58,7 +58,7 @@ function Page() {
 
   const txnRows = (transactions.data ?? []) as TxnRow[];
   const spendRows = (spend.data ?? []) as SpendRow[];
-  const currency = billing.data?.currency ?? "USD";
+  const currency = billing.data?.currency ?? "KES";
 
   const txnColumns: DataTableColumn<TxnRow>[] = [
     { id: "date", header: "Date", cell: (row) => new Date(row.created_at).toLocaleString() },

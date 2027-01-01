@@ -469,7 +469,7 @@ export function filterSortPaginateCampaigns<
 
 export function formatCurrency(
   amount: number | string | null | undefined,
-  currency = "USD",
+  currency = "KES",
 ): string {
   const value = typeof amount === "string" ? Number(amount) : (amount ?? 0);
   if (!Number.isFinite(value)) return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(0);

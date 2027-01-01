@@ -52,7 +52,7 @@ function Page() {
 
   const summary = earnings.data?.summary;
   const rows = (earnings.data?.recent ?? []) as EarningRow[];
-  const currency = billing.data?.currency ?? "USD";
+  const currency = billing.data?.currency ?? "KES";
 
   const columns: DataTableColumn<EarningRow>[] = [
     { id: "date", header: "Date", cell: (row) => new Date(row.created_at).toLocaleString() },

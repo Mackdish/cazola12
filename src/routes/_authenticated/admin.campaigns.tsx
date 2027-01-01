@@ -135,7 +135,7 @@ function CampaignsPage() {
       header: "Budget",
       align: "right",
       cell: (row) => (
-        <span className="text-numeric">{formatCurrency(row.total_budget, billing.data?.currency ?? "USD")}</span>
+        <span className="text-numeric">{formatCurrency(row.total_budget, billing.data?.currency ?? "KES")}</span>
       ),
     },
     {
