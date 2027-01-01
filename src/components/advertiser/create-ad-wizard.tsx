@@ -10,6 +10,7 @@ import {
   Smartphone,
   Sparkles,
   Upload,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -26,12 +27,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
 import {
   useAdvertiserProfile,
   useCreateAd,
   useCreateCampaign,
   useSaveAdvertiserProfile,
   useSaveCampaign,
+  useSaveTargeting,
   useSetCampaignStatus,
   useUploadCreative,
 } from "@/hooks/use-advertiser";
@@ -39,31 +42,61 @@ import { useAiGenerateAdCreative } from "@/hooks/use-ai-ad-creative";
 import { useAiGenerateAdImage } from "@/hooks/use-ai-image";
 import { useBillingSettings, useSupportedCurrencies, useWallet } from "@/hooks/use-billing";
 import { useAuth } from "@/lib/auth-context";
-import { formatCurrency, normalizeDestinationUrl, type AdFormat } from "@/lib/advertiser-domain";
+import { formatCurrency, normalizeDestinationUrl } from "@/lib/advertiser-domain";
+import { fetchCampaignDetail } from "@/lib/advertiser.functions";
 import {
   DURATION_OPTIONS,
+  GOALS,
+  buildTargeting,
   dailyBudgetOptions,
   defaultCampaignName,
   formatForImage,
+  goalById,
   planBudget,
+  responsiveAdInputs,
   suggestedTopUp,
+  type Device,
+  type GoalId,
+  type LocationChoice,
+  type ResponsiveImage,
   type WizardPricing,
 } from "@/lib/create-ad-wizard";
-import { fetchCampaignDetail } from "@/lib/advertiser.functions";
 import { toFriendlyError } from "@/lib/errors";
+import { KENYA_COUNTIES, POPULAR_COUNTIES } from "@/lib/kenya-counties";
+import { WEBSITE_CATEGORIES } from "@/lib/publisher-domain";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["Your business", "Budget", "Banner", "Review"] as const;
+const STEPS = ["Goal", "Business", "Ad", "Customers", "Budget", "Review"] as const;
+const MAX_IMAGES = 5;
+const CTA_OPTIONS = [
+  "Learn More",
+  "Shop Now",
+  "Contact Us",
+  "Book Now",
+  "Sign Up",
+  "Get Quote",
+  "Call Now",
+];
+const CTA_FOR_GOAL: Record<GoalId, string> = {
+  visits: "Learn More",
+  sales: "Shop Now",
+  calls: "Contact Us",
+  awareness: "Learn More",
+};
+const DEVICES: Array<{ value: Device; label: string }> = [
+  { value: "mobile", label: "Phones" },
+  { value: "desktop", label: "Computers" },
+  { value: "tablet", label: "Tablets" },
+];
 
-type Banner = { assetId: string; format: AdFormat };
-type AiCopy = { headlines: string[]; descriptions: string[]; cta: string; longHeadline: string };
+type Mode = "smart" | "expert";
 
 /**
- * "Create an ad": one guided flow from nothing to a campaign in review.
- * 1. business + link  2. daily budget (bid set automatically)
- * 3. banner (upload or AI)  4. review, optional M-Pesa top-up, submit.
- * Uses the same server calls as the individual Campaigns / Ads / Creatives
- * pages, which stay available for advanced use.
+ * "Create an ad", modelled on Google Ads. Smart mode asks a few plain
+ * questions; Expert mode shows every setting in the same steps. Switching
+ * keeps everything entered so far.
+ *   Goal → Business → Ad (responsive: several images + headlines) →
+ *   Customers (locations, devices) → Budget → Review (M-Pesa top-up, publish)
  */
 export function CreateAdWizard({
   organizationId,
@@ -82,6 +115,7 @@ export function CreateAdWizard({
   const saveProfile = useSaveAdvertiserProfile();
   const createCampaign = useCreateCampaign();
   const saveCampaign = useSaveCampaign();
+  const saveTargeting = useSaveTargeting();
   const uploadCreative = useUploadCreative();
   const aiCopy = useAiGenerateAdCreative();
   const aiImage = useAiGenerateAdImage();
@@ -89,23 +123,41 @@ export function CreateAdWizard({
   const setStatus = useSetCampaignStatus();
   const loadCampaign = useServerFn(fetchCampaignDetail);
 
+  const [mode, setMode] = useState<Mode>("smart");
   const [step, setStep] = useState(0);
+  const [goal, setGoal] = useState<GoalId | null>(null);
+  const [bidTypeOverride, setBidTypeOverride] = useState<"cpc" | "cpm" | null>(null);
   const [businessName, setBusinessName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [link, setLink] = useState("");
+  const [campaignName, setCampaignName] = useState("");
+  const [campaignId, setCampaignId] = useState<string | null>(null);
+  const [images, setImages] = useState<ResponsiveImage[]>([]);
+  const [headlines, setHeadlines] = useState<string[]>(["", "", "", "", ""]);
+  const [descriptions, setDescriptions] = useState<string[]>(["", "", "", "", ""]);
+  const [longHeadline, setLongHeadline] = useState("");
+  const [cta, setCta] = useState("");
+  const [location, setLocation] = useState<LocationChoice>("kenya");
+  const [counties, setCounties] = useState<string[]>([]);
+  const [countySearch, setCountySearch] = useState("");
+  const [cities, setCities] = useState("");
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
   const [daily, setDaily] = useState<number | null>(null);
   const [customDaily, setCustomDaily] = useState("");
   const [days, setDays] = useState<number>(14);
-  const [campaignId, setCampaignId] = useState<string | null>(null);
-  const [banner, setBanner] = useState<Banner | null>(null);
-  const [copy, setCopy] = useState<AiCopy | null>(null);
-  const [headline, setHeadline] = useState("");
+  const [bidOverride, setBidOverride] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [createdAds, setCreatedAds] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const [adId, setAdId] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [showTopUp, setShowTopUp] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const expert = mode === "expert";
+  const goalInfo = goal ? goalById(goal) : null;
+  const bidType = bidTypeOverride ?? goalInfo?.bidType ?? "cpc";
   const hasProfile = Boolean(profile.data);
   const pricing: WizardPricing = {
     minimumDailyBudget: Number(settings.data?.minimumDailyBudget ?? 100),
@@ -116,16 +168,30 @@ export function CreateAdWizard({
   };
   const options = dailyBudgetOptions(pricing);
   const dailyBudget = customDaily ? Number(customDaily) : (daily ?? options[1] ?? 500);
-  const plan = planBudget(pricing, dailyBudget, days);
+  const autoPlan = planBudget(pricing, dailyBudget, days);
+  const manualBid = expert && bidOverride ? Number(bidOverride) : null;
+  const bidAmount = manualBid && manualBid > 0 ? manualBid : autoPlan.bidAmount;
+  const bidError =
+    manualBid !== null && manualBid < pricing.startingCpc
+      ? `The bid must be at least ${formatCurrency(pricing.startingCpc, "KES")}.`
+      : manualBid !== null && manualBid > pricing.maximumBidAmount
+        ? `The bid can't be more than ${formatCurrency(pricing.maximumBidAmount, "KES")}.`
+        : null;
+  const planError = autoPlan.error ?? bidError;
+  const reachPerDay =
+    bidAmount > 0
+      ? Math.floor(bidType === "cpm" ? (dailyBudget / bidAmount) * 1000 : dailyBudget / bidAmount)
+      : 0;
   const balance = Number(wallet.data?.balance ?? 0);
   const minimumDeposit = Number(
     (currencies.data ?? []).find((c) => c.currencyCode === "KES")?.minimumDeposit ?? 0,
   );
-  const topUp = suggestedTopUp(plan, balance, minimumDeposit);
+  const topUp = suggestedTopUp(autoPlan, balance, minimumDeposit);
   const brand = (profile.data?.business_name as string | undefined) || businessName;
   const destination = normalizeDestinationUrl(link);
+  const activeHeadlines = headlines.filter((h) => h.trim());
+  const visibleHeadlines = expert ? 5 : 3;
 
-  // Prefill from what we already know.
   useEffect(() => {
     if (!open) return;
     setBusinessName((v) => v || String(profile.data?.business_name ?? ""));
@@ -134,15 +200,28 @@ export function CreateAdWizard({
 
   function reset() {
     setStep(0);
+    setGoal(null);
+    setBidTypeOverride(null);
     setLink("");
+    setCampaignName("");
+    setCampaignId(null);
+    setImages([]);
+    setHeadlines(["", "", "", "", ""]);
+    setDescriptions(["", "", "", "", ""]);
+    setLongHeadline("");
+    setCta("");
+    setLocation("kenya");
+    setCounties([]);
+    setCities("");
+    setDevices([]);
+    setCategories([]);
     setDaily(null);
     setCustomDaily("");
     setDays(14);
-    setCampaignId(null);
-    setBanner(null);
-    setCopy(null);
-    setHeadline("");
-    setAdId(null);
+    setBidOverride("");
+    setStartDate("");
+    setEndDate("");
+    setCreatedAds({});
     setSubmitted(false);
     setShowTopUp(false);
   }
@@ -164,7 +243,13 @@ export function CreateAdWizard({
     }
   }
 
-  // Step 1 → 2
+  // --------------------------------------------------------------- steps
+
+  function nextFromGoal(): void {
+    if (!goal) return void toast.error("Choose what you want your ad to do.");
+    setStep(1);
+  }
+
   async function nextFromBusiness(): Promise<void> {
     if (!organizationId) return void toast.error("Your advertiser account isn't ready yet.");
     if (!hasProfile && businessName.trim().length < 2)
@@ -185,62 +270,64 @@ export function CreateAdWizard({
       );
       if (ok === undefined) return;
     }
-    setStep(1);
-  }
-
-  // Step 2 → 3: create (or update) the draft campaign.
-  async function nextFromBudget(): Promise<void> {
-    if (!organizationId) return;
-    if (plan.error) return void toast.error(plan.error);
+    // A draft campaign now, so banners can be attached; the budget is set later.
     const fields = {
-      bidType: "cpc" as const,
-      bidAmount: plan.bidAmount,
-      totalBudget: plan.totalBudget,
-      dailyBudget: plan.dailyBudget,
-      landingPageUrl: destination!,
+      name: (campaignName.trim() || defaultCampaignName(brand || businessName)).slice(0, 120),
+      objective: goalInfo!.objective,
+      bidType,
+      bidAmount: autoPlan.bidAmount,
+      totalBudget: Math.max(autoPlan.totalBudget, pricing.campaignMinimumBudget),
+      dailyBudget: Math.max(autoPlan.dailyBudget, pricing.minimumDailyBudget),
+      landingPageUrl: destination,
     };
-    const result = await run("Setting up your campaign", async () => {
+    const id = await run("Setting up your campaign", async () => {
       if (campaignId) {
         await saveCampaign.mutateAsync({ campaignId, ...fields });
         return campaignId;
       }
       const created = await createCampaign.mutateAsync({
         organizationId,
-        name: defaultCampaignName(brand),
-        objective: "traffic",
         startDate: null,
         endDate: null,
         ...fields,
       });
       return (created as { id: string }).id;
     });
-    if (!result) return;
-    setCampaignId(result);
+    if (!id) return;
+    setCampaignId(id);
+    if (!cta && goal) setCta(CTA_FOR_GOAL[goal]);
     setStep(2);
   }
 
-  async function onFile(file: File): Promise<void> {
+  async function addFiles(files: File[]): Promise<void> {
     if (!organizationId || !campaignId) return;
     if (!profile.data?.id) {
       void profile.refetch();
       return void toast.error("Still saving your business details. Please try again in a moment.");
     }
-    const asset = await run("Uploading your banner", () =>
-      uploadCreative.mutateAsync({
-        organizationId,
-        advertiserId: String(profile.data!.id),
-        campaignId,
-        file,
-      }),
-    );
-    if (!asset) return;
-    const a = asset as { id: string; width: number | null; height: number | null };
-    const fit = formatForImage(Number(a.width ?? 0), Number(a.height ?? 0));
-    if ("error" in fit) return void toast.error(fit.error);
-    setBanner({ assetId: a.id, format: fit.format });
+    for (const file of files.slice(0, MAX_IMAGES - images.length)) {
+      const asset = await run(`Uploading ${file.name}`, () =>
+        uploadCreative.mutateAsync({
+          organizationId,
+          advertiserId: String(profile.data!.id),
+          campaignId,
+          file,
+        }),
+      );
+      if (!asset) continue;
+      const a = asset as { id: string; width: number | null; height: number | null };
+      const width = Number(a.width ?? 0);
+      const height = Number(a.height ?? 0);
+      const fit = formatForImage(width, height);
+      if ("error" in fit) {
+        toast.error(`${file.name}: ${fit.error}`);
+        continue;
+      }
+      setImages((list) => [...list, { assetId: a.id, format: fit.format, width, height }]);
+    }
   }
 
-  async function makeWithAi() {
+  async function makeWithAi(): Promise<void> {
     if (!organizationId || !campaignId || !destination) return;
     const copyResult = await run("Reading your website", () =>
       aiCopy.mutateAsync({
@@ -248,7 +335,7 @@ export function CreateAdWizard({
         websiteUrl: destination,
         format: "responsive",
         brandName: brand,
-        goal: "Get more customers to visit and buy",
+        goal: goalInfo?.title ?? "Get more customers",
       }),
     );
     if (!copyResult) return;
@@ -261,58 +348,103 @@ export function CreateAdWizard({
       ctaRecommendations: string[];
       creativeConcepts: string[];
     };
-    setCopy({
-      headlines: c.headlines ?? [],
-      descriptions: c.descriptions ?? [],
-      cta: c.ctaRecommendations?.[0] ?? "Learn More",
-      longHeadline: c.longHeadline ?? "",
-    });
-    setHeadline((h) => h || c.headlines?.[0] || "");
-    const image = await run("Designing your banner", () =>
+    // Fill only the empty boxes, so nothing typed is overwritten.
+    setHeadlines((list) => fillEmpty(list, c.headlines ?? []));
+    setDescriptions((list) => fillEmpty(list, c.descriptions ?? []));
+    setLongHeadline((v) => v || c.longHeadline || "");
+    const concepts = c.creativeConcepts ?? [];
+    const concept = concepts.length ? concepts[images.length % concepts.length] : undefined;
+    const image = await run("Designing a banner", () =>
       aiImage.mutateAsync({
         organizationId,
         campaignId,
         productFocus: c.productFocus,
         productHighlights: c.productHighlights ?? [],
-        concept: c.creativeConcepts?.[0] ?? c.productFocus,
+        concept: concept ?? c.productFocus,
         brandName: brand,
         headline: c.headlines?.[0] ?? "",
-        cta: c.ctaRecommendations?.[0] ?? "",
+        cta: cta || c.ctaRecommendations?.[0] || "",
         format: "responsive",
       }),
     );
     if (!image) return;
-    setBanner({
-      assetId: (image as { assetId: string }).assetId,
-      format: "responsive" as AdFormat,
-    });
+    const img = image as { assetId: string; width?: number | null; height?: number | null };
+    setImages((list) => [
+      ...list,
+      {
+        assetId: img.assetId,
+        format: "responsive",
+        width: Number(img.width ?? 0),
+        height: Number(img.height ?? 0),
+      },
+    ]);
   }
 
-  async function submit() {
-    if (!campaignId || !banner || !destination) return;
-    const ok = await run("Submitting for review", async () => {
-      // Create the ad once: if submitting fails, a retry mustn't add a second ad.
-      let id = adId;
-      if (!id) {
-        const ad = await createAd.mutateAsync({
-          campaignId,
-          adGroupId: await defaultAdGroupId(campaignId, loadCampaign),
-          name: `${brand || "Ad"} banner`.slice(0, 120),
-          format: banner.format,
-          adType: "static_image",
-          destinationUrl: destination,
-          mediaAssetId: banner.assetId,
-          brandName: brand || null,
-          headlines: [headline.trim() || brand || "Visit us"]
-            .slice(0, 1)
-            .concat((copy?.headlines ?? []).filter((h) => h !== headline).slice(0, 4)),
-          longHeadline: copy?.longHeadline || null,
-          descriptions: copy?.descriptions?.slice(0, 5) ?? [],
-          cta: copy?.cta ?? "Learn More",
-          optimization: "auto_optimize",
-        });
-        id = (ad as { id: string }).id;
-        setAdId(id);
+  function nextFromAd(): void {
+    if (images.length === 0) return void toast.error("Add at least one image.");
+    if (activeHeadlines.length === 0) return void toast.error("Add at least one headline.");
+    setStep(3);
+  }
+
+  async function nextFromCustomers(): Promise<void> {
+    if (!campaignId) return;
+    if (location === "counties" && counties.length === 0)
+      return void toast.error("Choose at least one county, or pick all of Kenya.");
+    const targeting = buildTargeting({
+      location,
+      counties,
+      cities: expert ? cities.split(",") : [],
+      devices,
+      websiteCategories: expert ? categories : [],
+    });
+    const ok = await run("Saving where your ad shows", () =>
+      saveTargeting.mutateAsync({ campaignId, ...targeting } as Parameters<
+        typeof saveTargeting.mutateAsync
+      >[0]),
+    );
+    if (ok === undefined) return;
+    setStep(4);
+  }
+
+  async function nextFromBudget(): Promise<void> {
+    if (!campaignId) return;
+    if (planError) return void toast.error(planError);
+    if (expert && startDate && endDate && endDate < startDate)
+      return void toast.error("The end date must be after the start date.");
+    const ok = await run("Saving your budget", () =>
+      saveCampaign.mutateAsync({
+        campaignId,
+        bidType,
+        bidAmount,
+        totalBudget: autoPlan.totalBudget,
+        dailyBudget: autoPlan.dailyBudget,
+        ...(expert ? { startDate: startDate || null, endDate: endDate || null } : {}),
+      }),
+    );
+    if (ok === undefined) return;
+    setStep(5);
+  }
+
+  async function publish(): Promise<void> {
+    if (!campaignId || !destination) return;
+    const ok = await run("Publishing", async () => {
+      const adGroupId = await defaultAdGroupId(campaignId, loadCampaign);
+      const inputs = responsiveAdInputs({
+        images,
+        headlines,
+        descriptions: expert ? descriptions : descriptions.slice(0, 1),
+        cta: cta || (goal ? CTA_FOR_GOAL[goal] : "Learn More"),
+        brand,
+        destination,
+        longHeadline: expert ? longHeadline : "",
+      });
+      // One ad per image, each created once even if publishing is retried.
+      const made = { ...createdAds };
+      for (const ad of inputs) {
+        if (made[ad.mediaAssetId]) continue;
+        const created = await createAd.mutateAsync({ campaignId, adGroupId, ...ad });
+        made[ad.mediaAssetId] = (created as { id: string }).id;
+        setCreatedAds({ ...made });
       }
       await setStatus.mutateAsync({ campaignId, status: "pending_review" });
       return true;
@@ -320,11 +452,16 @@ export function CreateAdWizard({
     if (ok) setSubmitted(true);
   }
 
+  // ---------------------------------------------------------------- view
+
   const progress = ((submitted ? STEPS.length : step) / STEPS.length) * 100;
+  const filteredCounties = KENYA_COUNTIES.filter((c) =>
+    c.toLowerCase().includes(countySearch.trim().toLowerCase()),
+  );
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{submitted ? "Your ad is in review" : "Create an ad"}</DialogTitle>
           <DialogDescription>
@@ -332,6 +469,15 @@ export function CreateAdWizard({
               ? "We'll email you as soon as it's approved."
               : `Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}
           </DialogDescription>
+          {!submitted ? (
+            <button
+              type="button"
+              onClick={() => setMode(expert ? "smart" : "expert")}
+              className="w-fit text-xs font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {expert ? "Switch to Smart mode (simpler)" : "Switch to Expert mode (all settings)"}
+            </button>
+          ) : null}
         </DialogHeader>
         <Progress value={progress} aria-label="Progress" />
 
@@ -339,7 +485,8 @@ export function CreateAdWizard({
           <div className="space-y-4 py-2 text-center">
             <CheckCircle2 className="mx-auto size-12 text-primary" />
             <p className="text-sm text-muted-foreground">
-              Reviews usually take a few hours.{" "}
+              Reviews usually take a few hours. You can still change the budget, targeting or ads
+              while you wait.{" "}
               {balance <= 0
                 ? "Top up your wallet so your ad can start as soon as it's approved."
                 : "Once approved, your ad starts showing on websites across Kenya."}
@@ -357,7 +504,52 @@ export function CreateAdWizard({
           </div>
         ) : null}
 
+        {/* 1. Goal */}
         {!submitted && step === 0 ? (
+          <div className="space-y-4">
+            <p className="text-sm font-medium">
+              What's the most important thing for your ad to do?
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {GOALS.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-pressed={goal === g.id}
+                  onClick={() => setGoal(g.id)}
+                  className={cn(
+                    "rounded-lg border p-3 text-left transition-colors",
+                    goal === g.id ? "border-primary bg-primary/10" : "hover:bg-muted/50",
+                  )}
+                >
+                  <p className="text-sm font-medium">{g.title}</p>
+                  <p className="text-xs text-muted-foreground">{g.description}</p>
+                </button>
+              ))}
+            </div>
+            {expert && goal ? (
+              <div className="space-y-2">
+                <Label>How you pay</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Choice selected={bidType === "cpc"} onClick={() => setBidTypeOverride("cpc")}>
+                    Per click (CPC)
+                  </Choice>
+                  <Choice selected={bidType === "cpm"} onClick={() => setBidTypeOverride("cpm")}>
+                    Per 1,000 views (CPM)
+                  </Choice>
+                </div>
+              </div>
+            ) : null}
+            <Footer>
+              <Button onClick={nextFromGoal}>
+                Next <ArrowRight className="size-4" />
+              </Button>
+            </Footer>
+          </div>
+        ) : null}
+
+        {/* 2. Business */}
+        {!submitted && step === 1 ? (
           <div className="space-y-4">
             {!hasProfile ? (
               <>
@@ -390,7 +582,7 @@ export function CreateAdWizard({
             <Field
               id="wiz-link"
               label="Where should people go when they click?"
-              hint="Your website, shop page, or a WhatsApp/social link starting with https://"
+              hint={goalInfo?.linkHint}
             >
               <Input
                 id="wiz-link"
@@ -400,16 +592,271 @@ export function CreateAdWizard({
                 placeholder="https://yourshop.co.ke"
               />
             </Field>
-            <Footer>
-              <Button onClick={() => void nextFromBusiness()} disabled={Boolean(busy)}>
-                {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-                {busy ?? "Next"} {!busy ? <ArrowRight className="size-4" /> : null}
+            {expert ? (
+              <Field id="wiz-name" label="Campaign name" hint="Only you see this.">
+                <Input
+                  id="wiz-name"
+                  value={campaignName}
+                  maxLength={120}
+                  onChange={(e) => setCampaignName(e.target.value)}
+                  placeholder={defaultCampaignName(brand || businessName)}
+                />
+              </Field>
+            ) : null}
+            <Footer back={() => setStep(0)}>
+              <NextButton busy={busy} onClick={() => void nextFromBusiness()} />
+            </Footer>
+          </div>
+        ) : null}
+
+        {/* 3. Ad (responsive) */}
+        {!submitted && step === 2 ? (
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <Label>Images</Label>
+              <p className="text-xs text-muted-foreground">
+                Add up to {MAX_IMAGES}. Different shapes (square, wide, tall) let your ad fit more
+                spaces: TradeMall picks the best one for each space.
+              </p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {images.map((img) => (
+                  <div key={img.assetId} className="relative rounded-lg border p-1">
+                    <CreativePreview
+                      assetId={img.assetId}
+                      alt="Ad image"
+                      className="h-24 w-full rounded object-contain"
+                    />
+                    <p className="mt-1 text-center text-[11px] text-muted-foreground">
+                      {img.width && img.height ? `${img.width}×${img.height}` : "Image"}
+                    </p>
+                    {!createdAds[img.assetId] ? (
+                      <button
+                        type="button"
+                        aria-label="Remove image"
+                        onClick={() =>
+                          setImages((list) => list.filter((x) => x.assetId !== img.assetId))
+                        }
+                        className="absolute right-1 top-1 rounded-full bg-background/90 p-1 shadow"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+                {images.length < MAX_IMAGES ? (
+                  <>
+                    <Tile
+                      onClick={() => fileRef.current?.click()}
+                      disabled={Boolean(busy)}
+                      icon={<Upload className="size-5" />}
+                    >
+                      Upload
+                    </Tile>
+                    <Tile
+                      onClick={() => void makeWithAi()}
+                      disabled={Boolean(busy)}
+                      icon={<Sparkles className="size-5" />}
+                    >
+                      Make with AI
+                    </Tile>
+                  </>
+                ) : null}
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (files.length) void addFiles(files);
+                }}
+              />
+              {busy ? (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+                  <Loader2 className="size-4 animate-spin" /> {busy}…
+                  {busy === "Designing a banner" ? " This can take up to a minute." : ""}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Headlines</Label>
+              <p className="text-xs text-muted-foreground">
+                Short lines about your business. Add a few different ones. "Make with AI" fills
+                empty boxes from your website.
+              </p>
+              {headlines.slice(0, visibleHeadlines).map((value, i) => (
+                <Input
+                  key={`h${i}`}
+                  aria-label={`Headline ${i + 1}`}
+                  value={value}
+                  maxLength={90}
+                  placeholder={
+                    i === 0
+                      ? `${brand || "Your business"}: visit us today`
+                      : `Headline ${i + 1} (optional)`
+                  }
+                  onChange={(e) => setHeadlines((list) => setAt(list, i, e.target.value))}
+                />
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              <Label>{expert ? "Descriptions" : "Description (optional)"}</Label>
+              {descriptions.slice(0, expert ? 5 : 1).map((value, i) => (
+                <Textarea
+                  key={`d${i}`}
+                  aria-label={`Description ${i + 1}`}
+                  rows={2}
+                  value={value}
+                  maxLength={150}
+                  placeholder="What makes you worth a visit?"
+                  onChange={(e) => setDescriptions((list) => setAt(list, i, e.target.value))}
+                />
+              ))}
+            </div>
+
+            {expert ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="wiz-long" label="Long headline (optional)">
+                  <Input
+                    id="wiz-long"
+                    value={longHeadline}
+                    maxLength={120}
+                    onChange={(e) => setLongHeadline(e.target.value)}
+                  />
+                </Field>
+                <div className="space-y-1.5">
+                  <Label>Button text</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CTA_OPTIONS.map((option) => (
+                      <Chip key={option} selected={cta === option} onClick={() => setCta(option)}>
+                        {option}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            <Footer back={() => setStep(1)}>
+              <Button onClick={nextFromAd} disabled={Boolean(busy)}>
+                Next <ArrowRight className="size-4" />
               </Button>
             </Footer>
           </div>
         ) : null}
 
-        {!submitted && step === 1 ? (
+        {/* 4. Customers */}
+        {!submitted && step === 3 ? (
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <Label>Where are your customers?</Label>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <Choice selected={location === "kenya"} onClick={() => setLocation("kenya")}>
+                  All of Kenya
+                </Choice>
+                <Choice selected={location === "counties"} onClick={() => setLocation("counties")}>
+                  Specific counties
+                </Choice>
+                <Choice selected={location === "anywhere"} onClick={() => setLocation("anywhere")}>
+                  Anywhere
+                </Choice>
+              </div>
+            </div>
+            {location === "counties" ? (
+              <div className="space-y-2 rounded-lg border p-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {POPULAR_COUNTIES.map((c) => (
+                    <Chip
+                      key={c}
+                      selected={counties.includes(c)}
+                      onClick={() => setCounties((list) => toggle(list, c))}
+                    >
+                      {c}
+                    </Chip>
+                  ))}
+                </div>
+                <Input
+                  aria-label="Find a county"
+                  placeholder="Find another county"
+                  value={countySearch}
+                  onChange={(e) => setCountySearch(e.target.value)}
+                />
+                {countySearch.trim() ? (
+                  <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+                    {filteredCounties.map((c) => (
+                      <Chip
+                        key={c}
+                        selected={counties.includes(c)}
+                        onClick={() => setCounties((list) => toggle(list, c))}
+                      >
+                        {c}
+                      </Chip>
+                    ))}
+                  </div>
+                ) : null}
+                {counties.length ? (
+                  <p className="text-xs text-muted-foreground">Selected: {counties.join(", ")}</p>
+                ) : null}
+              </div>
+            ) : null}
+            {expert && location !== "anywhere" ? (
+              <Field
+                id="wiz-cities"
+                label="Towns (optional)"
+                hint="Separate with commas, e.g. Thika, Ruiru. Leave empty for all."
+              >
+                <Input id="wiz-cities" value={cities} onChange={(e) => setCities(e.target.value)} />
+              </Field>
+            ) : null}
+            <div className="space-y-2">
+              <Label>Which devices?</Label>
+              <p className="text-xs text-muted-foreground">
+                Leave all off to show on every device.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {DEVICES.map((d) => (
+                  <Chip
+                    key={d.value}
+                    selected={devices.includes(d.value)}
+                    onClick={() => setDevices((list) => toggle(list, d.value))}
+                  >
+                    {d.label}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+            {expert ? (
+              <div className="space-y-2">
+                <Label>Website topics (optional)</Label>
+                <p className="text-xs text-muted-foreground">
+                  Show only on sites about these topics. Leave empty for all.
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {WEBSITE_CATEGORIES.map((c) => (
+                    <Chip
+                      key={c.value}
+                      selected={categories.includes(c.value)}
+                      onClick={() => setCategories((list) => toggle(list, c.value))}
+                    >
+                      {c.label}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <Footer back={() => setStep(2)}>
+              <NextButton busy={busy} onClick={() => void nextFromCustomers()} />
+            </Footer>
+          </div>
+        ) : null}
+
+        {/* 5. Budget */}
+        {!submitted && step === 4 ? (
           <div className="space-y-5">
             <div className="space-y-2">
               <Label>How much per day?</Label>
@@ -445,149 +892,116 @@ export function CreateAdWizard({
                 ))}
               </div>
             </div>
+            {expert ? (
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field
+                  id="wiz-bid"
+                  label={bidType === "cpm" ? "Bid per 1,000 views (KES)" : "Bid per click (KES)"}
+                  hint={`Recommended ${formatCurrency(autoPlan.bidAmount, "KES")}. Leave empty to use it.`}
+                >
+                  <Input
+                    id="wiz-bid"
+                    inputMode="decimal"
+                    value={bidOverride}
+                    onChange={(e) => setBidOverride(e.target.value)}
+                  />
+                </Field>
+                <Field id="wiz-start" label="Start date (optional)">
+                  <Input
+                    id="wiz-start"
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                  />
+                </Field>
+                <Field id="wiz-end" label="End date (optional)">
+                  <Input
+                    id="wiz-end"
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                  />
+                </Field>
+              </div>
+            ) : null}
             <div className="rounded-lg bg-muted/60 p-3 text-sm">
-              {plan.error ? (
-                <p className="text-destructive">{plan.error}</p>
+              {planError ? (
+                <p className="text-destructive">{planError}</p>
               ) : (
                 <>
                   <p>
-                    <strong>{formatCurrency(plan.totalBudget, "KES")}</strong> in total, for about{" "}
-                    <strong>{plan.estimatedClicksPerDay.toLocaleString()} visits a day</strong>.
+                    <strong>{formatCurrency(autoPlan.totalBudget, "KES")}</strong> in total, for
+                    about{" "}
+                    <strong>
+                      {reachPerDay.toLocaleString()} {bidType === "cpm" ? "views" : "visits"} a day
+                    </strong>
+                    .
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    You pay {formatCurrency(plan.bidAmount, "KES")} only when someone clicks.
-                    Spending stops at your daily amount. Visits are an estimate.
+                    You pay {formatCurrency(bidAmount, "KES")}{" "}
+                    {bidType === "cpm" ? "per 1,000 views" : "only when someone clicks"}. Spending
+                    stops at your daily amount. This is an estimate.
                   </p>
                 </>
               )}
             </div>
-            <Footer back={() => setStep(0)}>
-              <Button
+            <Footer back={() => setStep(3)}>
+              <NextButton
+                busy={busy}
+                disabled={Boolean(planError)}
                 onClick={() => void nextFromBudget()}
-                disabled={Boolean(busy) || Boolean(plan.error)}
-              >
-                {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-                {busy ?? "Next"} {!busy ? <ArrowRight className="size-4" /> : null}
-              </Button>
-            </Footer>
-          </div>
-        ) : null}
-
-        {!submitted && step === 2 ? (
-          <div className="space-y-4">
-            {banner ? (
-              <div className="space-y-3">
-                <CreativePreview
-                  assetId={banner.assetId}
-                  alt="Your banner"
-                  className="mx-auto max-h-64 w-auto rounded-lg border"
-                />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setBanner(null);
-                    setAdId(null);
-                  }}
-                >
-                  Use a different banner
-                </Button>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  disabled={Boolean(busy)}
-                  className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-5 text-center hover:bg-muted/50 disabled:opacity-60"
-                >
-                  <Upload className="size-6 text-muted-foreground" />
-                  <span className="text-sm font-medium">Upload an image</span>
-                  <span className="text-xs text-muted-foreground">JPG, PNG or GIF, up to 2 MB</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void makeWithAi()}
-                  disabled={Boolean(busy)}
-                  className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-5 text-center hover:bg-muted/50 disabled:opacity-60"
-                >
-                  <Sparkles className="size-6 text-muted-foreground" />
-                  <span className="text-sm font-medium">Make one with AI</span>
-                  <span className="text-xs text-muted-foreground">
-                    Designed from your website, free
-                  </span>
-                </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/gif,image/webp"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (file) void onFile(file);
-                  }}
-                />
-              </div>
-            )}
-            {busy ? (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-                <Loader2 className="size-4 animate-spin" /> {busy}…
-                {busy === "Designing your banner" ? " This can take up to a minute." : ""}
-              </p>
-            ) : null}
-            <Field
-              id="wiz-headline"
-              label="Headline (optional)"
-              hint="A short line about your offer, used where the ad shows text."
-            >
-              <Input
-                id="wiz-headline"
-                value={headline}
-                maxLength={90}
-                onChange={(e) => setHeadline(e.target.value)}
-                placeholder={brand ? `${brand}: visit us today` : "Visit us today"}
               />
-            </Field>
-            <Footer back={() => setStep(1)}>
-              <Button onClick={() => setStep(3)} disabled={!banner || Boolean(busy)}>
-                Next <ArrowRight className="size-4" />
-              </Button>
             </Footer>
           </div>
         ) : null}
 
-        {!submitted && step === 3 ? (
+        {/* 6. Review */}
+        {!submitted && step === 5 ? (
           <div className="space-y-4">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border p-3 text-sm">
+              <dt className="text-muted-foreground">Goal</dt>
+              <dd>{goalInfo?.title}</dd>
               <dt className="text-muted-foreground">Business</dt>
               <dd className="truncate font-medium">{brand}</dd>
               <dt className="text-muted-foreground">Link</dt>
               <dd className="truncate">{destination}</dd>
+              <dt className="text-muted-foreground">Ad</dt>
+              <dd>
+                {images.length} image{images.length === 1 ? "" : "s"} · {activeHeadlines.length}{" "}
+                headline
+                {activeHeadlines.length === 1 ? "" : "s"}
+              </dd>
+              <dt className="text-muted-foreground">Where</dt>
+              <dd>
+                {location === "anywhere"
+                  ? "Anywhere"
+                  : location === "counties"
+                    ? counties.join(", ")
+                    : "All of Kenya"}
+                {devices.length && devices.length < 3
+                  ? ` · ${devices.map((d) => DEVICES.find((x) => x.value === d)?.label).join(", ")}`
+                  : ""}
+              </dd>
               <dt className="text-muted-foreground">Budget</dt>
               <dd>
-                {formatCurrency(plan.dailyBudget, "KES")} a day for {plan.days} days (
-                {formatCurrency(plan.totalBudget, "KES")})
+                {formatCurrency(autoPlan.dailyBudget, "KES")} a day for {days} days (
+                {formatCurrency(autoPlan.totalBudget, "KES")})
               </dd>
               <dt className="text-muted-foreground">Cost</dt>
-              <dd>{formatCurrency(plan.bidAmount, "KES")} per click</dd>
+              <dd>
+                {formatCurrency(bidAmount, "KES")}{" "}
+                {bidType === "cpm" ? "per 1,000 views" : "per click"}
+              </dd>
               <dt className="text-muted-foreground">Wallet</dt>
               <dd>{formatCurrency(balance, "KES")}</dd>
             </dl>
-            {banner ? (
-              <CreativePreview
-                assetId={banner.assetId}
-                alt="Your banner"
-                className="mx-auto max-h-40 w-auto rounded-lg border"
-              />
-            ) : null}
 
             {topUp > 0 && organizationId ? (
               <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
                 <p className="text-sm">
-                  <strong>Top up to run your ad.</strong> You can submit now, but your ad only shows
-                  while your wallet has money. We suggest {formatCurrency(topUp, "KES")} for the
-                  first week.
+                  <strong>Top up to run your ad.</strong> You can publish now, but your ad only
+                  shows while your wallet has money. We suggest {formatCurrency(topUp, "KES")} for
+                  the first week.
                 </p>
                 {showTopUp ? (
                   <MpesaTopUp
@@ -603,10 +1017,10 @@ export function CreateAdWizard({
               </div>
             ) : null}
 
-            <Footer back={() => setStep(2)}>
-              <Button onClick={() => void submit()} disabled={Boolean(busy)}>
+            <Footer back={() => setStep(4)}>
+              <Button onClick={() => void publish()} disabled={Boolean(busy)}>
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <Rocket className="size-4" />}
-                {busy ?? "Submit for review"}
+                {busy ?? "Publish"}
               </Button>
             </Footer>
           </div>
@@ -614,6 +1028,23 @@ export function CreateAdWizard({
       </DialogContent>
     </Dialog>
   );
+}
+
+// ----------------------------------------------------------------- helpers
+
+function fillEmpty(current: string[], suggestions: string[]): string[] {
+  const queue = suggestions.map((s) => s.trim()).filter((s) => s && !current.includes(s));
+  return current.map((value) => (value.trim() ? value : (queue.shift() ?? "")));
+}
+
+function setAt(list: string[], index: number, value: string): string[] {
+  const next = [...list];
+  next[index] = value;
+  return next;
+}
+
+function toggle<T>(list: T[], value: T): T[] {
+  return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
 }
 
 /** The campaign's default ad group (every campaign is created with one). */
@@ -635,7 +1066,7 @@ function Field({
 }: {
   id: string;
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   children: ReactNode;
 }) {
   return (
@@ -671,7 +1102,72 @@ function Choice({
   );
 }
 
-function Footer({ back, children }: { back?: () => void; children: React.ReactNode }) {
+function Chip({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={cn(
+        "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+        selected ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted/50",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Tile({
+  onClick,
+  disabled,
+  icon,
+  children,
+}: {
+  onClick: () => void;
+  disabled: boolean;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex h-[7.5rem] flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed text-sm font-medium text-muted-foreground hover:bg-muted/50 disabled:opacity-60"
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+function NextButton({
+  busy,
+  disabled,
+  onClick,
+}: {
+  busy: string | null;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button onClick={onClick} disabled={Boolean(busy) || Boolean(disabled)}>
+      {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+      {busy ?? "Next"} {!busy ? <ArrowRight className="size-4" /> : null}
+    </Button>
+  );
+}
+
+function Footer({ back, children }: { back?: () => void; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 pt-2">
       {back ? (

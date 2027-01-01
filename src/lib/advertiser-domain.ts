@@ -1,5 +1,6 @@
 import type { Database } from "@/integrations/supabase/types";
 import type { StatusTone } from "@/components/patterns/status-badge";
+import { normalizePlace } from "@/lib/kenya-counties";
 import {
   AD_FORMATS,
   adFormatSpec,
@@ -354,6 +355,14 @@ function listMatches<T extends string>(allowed: T[], value: T | undefined | null
   return allowed.some((entry) => entry.toLowerCase() === String(value).toLowerCase());
 }
 
+/** Like listMatches, but "Nairobi" matches "Nairobi County" and "muranga" matches "Murang'a". */
+function placeMatches(allowed: string[], value: string | undefined | null): boolean {
+  if (allowed.length === 0) return true;
+  if (!value) return false;
+  const target = normalizePlace(value);
+  return target !== "" && allowed.some((entry) => normalizePlace(entry) === target);
+}
+
 function localScheduleSignals(now: Date, timezone?: string): { weekday: Weekday; hour: number } | null {
   if (!timezone) return null;
   try {
@@ -407,8 +416,8 @@ export function scheduleMatches(
 export function targetingMatches(rules: TargetingRules, signals: RequestSignals, now?: Date): boolean {
   return (
     listMatches(rules.countries, signals.country) &&
-    listMatches(rules.counties, signals.county) &&
-    listMatches(rules.cities, signals.city) &&
+    placeMatches(rules.counties, signals.county) &&
+    placeMatches(rules.cities, signals.city) &&
     listMatches(rules.devices, signals.device) &&
     listMatches(rules.operatingSystems, signals.os) &&
     listMatches(rules.browsers, signals.browser) &&

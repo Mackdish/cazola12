@@ -89,3 +89,73 @@ describe("other helpers", () => {
     expect(suggestedTopUp(plan, 5000, 100)).toBe(0);
   });
 });
+
+import { buildTargeting, goalById, responsiveAdInputs } from "@/lib/create-ad-wizard";
+import { targetingMatches, EMPTY_TARGETING } from "@/lib/advertiser-domain";
+
+describe("Google-style helpers", () => {
+  it("maps each goal to an objective and payment type", () => {
+    expect(goalById("visits")).toMatchObject({ objective: "traffic", bidType: "cpc" });
+    expect(goalById("awareness")).toMatchObject({ objective: "awareness", bidType: "cpm" });
+    expect(goalById("calls").linkHint).toMatch(/wa\.me/);
+  });
+
+  it("turns location and device choices into targeting", () => {
+    expect(buildTargeting({ location: "kenya", counties: ["Nairobi"], devices: [] })).toMatchObject(
+      {
+        countries: ["KE"],
+        counties: [],
+        devices: [],
+      },
+    );
+    expect(
+      buildTargeting({
+        location: "counties",
+        counties: ["Nairobi", "Nairobi", "Kiambu"],
+        devices: ["mobile"],
+      }),
+    ).toMatchObject({ countries: ["KE"], counties: ["Nairobi", "Kiambu"], devices: ["mobile"] });
+    expect(
+      buildTargeting({
+        location: "anywhere",
+        counties: ["X"],
+        devices: ["mobile", "desktop", "tablet"],
+      }),
+    ).toMatchObject({ countries: [], counties: [], devices: [] });
+  });
+
+  it("makes one ad per image, sharing the text and link", () => {
+    const ads = responsiveAdInputs({
+      images: [
+        { assetId: "a", format: "300x250", width: 300, height: 250 },
+        { assetId: "b", format: "responsive", width: 1200, height: 628 },
+        { assetId: "a", format: "300x250", width: 300, height: 250 },
+      ],
+      headlines: ["Fresh bread daily", "  ", "Order now"],
+      descriptions: ["Baked every morning in Nairobi"],
+      cta: "Shop Now",
+      brand: "Mama's Bakery",
+      destination: "https://mamas.co.ke/",
+    });
+    expect(ads).toHaveLength(2);
+    expect(ads.map((a) => a.format)).toEqual(["300x250", "responsive"]);
+    expect(ads[1]!.name).toBe("Fresh bread daily · 1200×628");
+    expect(ads[0]).toMatchObject({
+      headlines: ["Fresh bread daily", "Order now"],
+      cta: "Shop Now",
+      destinationUrl: "https://mamas.co.ke/",
+    });
+  });
+});
+
+describe("county matching", () => {
+  const rules = (counties: string[]) => ({ ...EMPTY_TARGETING, counties });
+  it("matches Cloudflare's region names loosely", () => {
+    expect(targetingMatches(rules(["Nairobi"]), { county: "Nairobi County" })).toBe(true);
+    expect(targetingMatches(rules(["Murang'a"]), { county: "Muranga" })).toBe(true);
+    expect(targetingMatches(rules(["Taita-Taveta"]), { county: "Taita Taveta County" })).toBe(true);
+    expect(targetingMatches(rules(["Nairobi"]), { county: "Mombasa County" })).toBe(false);
+    expect(targetingMatches(rules(["Nairobi"]), {})).toBe(false);
+    expect(targetingMatches(rules([]), {})).toBe(true);
+  });
+});
