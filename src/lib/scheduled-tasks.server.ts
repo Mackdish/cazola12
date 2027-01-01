@@ -1,7 +1,7 @@
 /**
  * Background jobs that run once a minute: email delivery, billing retry and
  * reconciliation, fraud data retention,
- * promotions expiry, referrals, and the synthetic serve check.
+ * promotions expiry, referrals, activation reminders and the synthetic serve check.
  *
  * Shared by both runtimes so they can never drift apart:
  * - Cloudflare Workers: the `scheduled()` cron handler in src/server.ts.
@@ -83,6 +83,21 @@ export async function runScheduledTasks(): Promise<void> {
     }
   } catch (error) {
     console.error("[promotions] expiry run failed", error);
+  }
+
+  // Hourly, in Kenyan daytime: one reminder to people stuck before their first
+  // top-up, campaign, website or ad zone (see activation-nudges.server.ts).
+  try {
+    const now = new Date();
+    if (now.getUTCMinutes() === 17) {
+      const { isNudgeHour, runActivationNudges } = await import("@/lib/activation-nudges.server");
+      if (isNudgeHour(now)) {
+        const nudges = await runActivationNudges(now);
+        if (nudges.queued > 0) console.info("[activation-nudges] queued", nudges);
+      }
+    }
+  } catch (error) {
+    console.error("[activation-nudges] run failed", error);
   }
 
   try {
