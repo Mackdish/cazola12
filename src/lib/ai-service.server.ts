@@ -18,6 +18,7 @@ import { getAdvertiserAnalytics } from "@/lib/analytics-service.server";
 import { checkRateLimit, getRateLimitConfig } from "@/lib/rate-limit.server";
 import { logAuditEvent } from "@/lib/audit-log.server";
 import { z } from "zod";
+import { fitPlanToPricing } from "@/lib/campaign-plan-pricing";
 
 export type Ctx = { supabase: SupabaseClient<Database>; userId: string };
 export class AiServiceError extends Error {}
@@ -432,7 +433,7 @@ export async function buildCampaignPlan(
     fail("Campaign duration must be between 1 and 365 days.");
 
   const db = await admin();
-  const [profileResult, inventory, snapshot] = await Promise.all([
+  const [profileResult, inventory, snapshot, settingsResult] = await Promise.all([
     db
       .from("advertisers")
       .select("business_name, industry, contact_email")
@@ -440,8 +441,22 @@ export async function buildCampaignPlan(
       .maybeSingle(),
     loadPublisherInventory(db),
     fetchWebsiteSnapshot(input.websiteUrl),
+    db.from("platform_settings").select("*").maybeSingle(),
   ]);
   if (profileResult.error) fail("We couldn't load your advertiser profile.");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const settingsRow = (settingsResult.data ?? {}) as any;
+  const currency = String(settingsRow.currency ?? "KES");
+  const pricing = {
+    minBid: Number(settingsRow.starting_cpc ?? 5),
+    maxBid: Number(settingsRow.maximum_bid_amount ?? 10_000),
+    defaultBid: Number(settingsRow.default_bid_amount ?? 5),
+    minDailyBudget: Number(settingsRow.minimum_daily_budget ?? 100),
+    maxDailyBudget: Number(settingsRow.maximum_daily_budget ?? 100_000_000),
+  };
+  const minTotal = Number(settingsRow.campaign_minimum_budget ?? 300);
+  if (input.budget < minTotal)
+    fail(`The campaign budget must be at least ${currency} ${minTotal.toLocaleString("en-KE")}.`);
 
   const prompt = `You are TradeMall Campaign Copilot, an advertising strategist for Kenya/Africa. Build a practical campaign using ONLY the supplied website facts and TradeMall inventory. Do not invent publisher IDs, traffic figures, prices, or guarantees.
 
@@ -450,6 +465,11 @@ ${JSON.stringify(profileResult.data ?? {}, null, 2)}
 
 Campaign request:
 ${JSON.stringify({ goal: input.goal, budget: input.budget, durationDays: input.durationDays }, null, 2)}
+
+TradeMall pricing (${currency}):
+- Bids: minimum ${pricing.minBid}, recommended ${pricing.defaultBid}. CPC bids are per click; CPM bids are per 1,000 impressions.
+- A CPC bid must leave room for many clicks: keep it far below the total budget.
+- Daily budget: at least ${pricing.minDailyBudget}, never more than the total budget.
 
 Website snapshot:
 ${JSON.stringify(snapshot, null, 2)}
@@ -503,14 +523,26 @@ Rules:
     durationDays: input.durationDays,
   });
 
+  // The AI doesn't enforce TradeMall's pricing: fit the bid and daily budget to
+  // the platform limits so "Create draft" always saves.
+  const fitted = fitPlanToPricing(
+    {
+      bidType: safePlan.bidType,
+      bidAmount: safePlan.bidAmount,
+      totalBudget: input.budget,
+      dailyBudget: safePlan.dailyBudget,
+      durationDays: input.durationDays,
+    },
+    pricing,
+  );
+
   return {
     ...safePlan,
     totalBudget: input.budget,
     durationDays: input.durationDays,
-    dailyBudget: Math.min(
-      input.budget,
-      Math.max(0, safePlan.dailyBudget ?? input.budget / input.durationDays),
-    ),
+    bidAmount: fitted.bidAmount,
+    dailyBudget: fitted.dailyBudget,
+    reasoning: [...safePlan.reasoning, ...fitted.notes].slice(0, 10),
     landingPageUrl: snapshot.url,
     publisherRecommendations: recommendations.map((item) => ({
       ...item,
