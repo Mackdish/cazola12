@@ -155,3 +155,62 @@ export function verifyHouseToken(token: string | null | undefined): HouseTokenPa
     return null;
   }
 }
+
+// -------------------------------------------------------------- click ids
+
+/**
+ * Click id ("tmclid"), TradeMall's version of Google's gclid. Added to the
+ * advertiser's landing-page link on a genuine (recorded, non-bot) ad click,
+ * stored by the TradeMall tag on the advertiser's site, and sent back with a
+ * conversion so it can be credited to the right campaign and ad. Signed under
+ * its own label, so it can never pass as a serving or house token. Short keys
+ * keep the URL compact.
+ */
+export type ClickIdPayload = {
+  /** The click's request id (clicks.request_id). */
+  r: string;
+  /** Ad and campaign clicked. */
+  a: string;
+  c: string;
+  /** Advertiser organization: a conversion only counts for the same advertiser. */
+  o: string;
+  /** Click time, epoch seconds. */
+  t: number;
+};
+
+const CLICK_PREFIX = "k.";
+/** The longest conversion window (90 days); each action can be shorter. */
+export const CLICK_ID_MAX_AGE_SECONDS = 90 * 24 * 60 * 60;
+
+function signClick(body: string): string {
+  return createHmac("sha256", secret()).update(`click.${body}`).digest("base64url");
+}
+
+export function issueClickId(payload: Omit<ClickIdPayload, "t">, now = Date.now()): string {
+  const full: ClickIdPayload = { ...payload, t: Math.floor(now / 1000) };
+  const body = b64url(JSON.stringify(full));
+  return `${CLICK_PREFIX}${body}.${signClick(body)}`;
+}
+
+export function verifyClickId(
+  value: string | null | undefined,
+  now = Date.now(),
+): ClickIdPayload | null {
+  if (!value || value.length > 1024 || !value.startsWith(CLICK_PREFIX)) return null;
+  const [body, signature] = value.slice(CLICK_PREFIX.length).split(".");
+  if (!body || !signature) return null;
+  const expected = signClick(body);
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as ClickIdPayload;
+    if (!payload?.r || !payload.a || !payload.c || !payload.o || !Number.isFinite(payload.t))
+      return null;
+    const age = Math.floor(now / 1000) - payload.t;
+    if (age < -300 || age > CLICK_ID_MAX_AGE_SECONDS) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}

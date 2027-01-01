@@ -1093,7 +1093,7 @@ export async function recordClick(
   const [{ data: ad }, { data: impression }] = await Promise.all([
     supabaseAdmin
       .from("ads")
-      .select("destination_url, status, approval_status")
+      .select("destination_url, status, approval_status, organization_id")
       .eq("id", payload.adId)
       .maybeSingle(),
     supabaseAdmin.from("impressions").select("id, is_likely_bot").eq("request_id", payload.rid).maybeSingle(),
@@ -1200,7 +1200,37 @@ export async function recordClick(
     });
   }
 
-  return { destination: ad.destination_url };
+  return { destination: await taggedDestination(ad, payload) };
+}
+
+/**
+ * A genuine, billed click: advertisers who track conversions get a signed
+ * click id (tmclid) on their landing-page link, so their TradeMall tag can
+ * credit a later conversion to this campaign. Never breaks the redirect.
+ */
+export async function taggedDestination(
+  ad: { destination_url: string; organization_id?: string | null },
+  payload: ServedTokenPayload,
+): Promise<string> {
+  if (!ad.organization_id) return ad.destination_url;
+  try {
+    const { organizationTracksConversions } = await import("@/lib/conversion-tracking.server");
+    if (!(await organizationTracksConversions(ad.organization_id))) return ad.destination_url;
+    const { issueClickId } = await import("@/lib/ad-token.server");
+    const { withClickId } = await import("@/lib/conversion-domain");
+    return withClickId(
+      ad.destination_url,
+      issueClickId({
+        r: payload.rid,
+        a: payload.adId,
+        c: payload.campaignId,
+        o: ad.organization_id,
+      }),
+    );
+  } catch (error) {
+    console.error("[conversions] click tagging failed", error);
+    return ad.destination_url;
+  }
 }
 
 /** Diagnostics for the in-app sandbox: per-candidate eligibility, staff/owner only. */

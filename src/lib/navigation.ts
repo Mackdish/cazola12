@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  CircleCheck,
   Banknote,
   Building2,
   Coins,
@@ -106,6 +107,7 @@ export const WORKSPACE_NAV: Record<Workspace, NavSection[]> = {
         { label: "Campaigns", to: "/advertiser/campaigns", icon: Sparkles },
         { label: "Advertisements", to: "/advertiser/advertisements", icon: Target },
         { label: "Creatives", to: "/advertiser/creatives", icon: Files },
+        { label: "Conversions", to: "/advertiser/conversions", icon: CircleCheck },
       ],
     },
     {
