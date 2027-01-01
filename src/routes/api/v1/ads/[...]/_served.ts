@@ -124,6 +124,16 @@ export const Route = createFileRoute("/api/v1/ads/[./.]/_served")({
             ad_id: result.ad.clickUrl ? "" : "", // populated below
             campaign_id: "",
             creative_url: result.ad.imageUrl,
+            // Native responsive ads: text, logo and button to draw with the image (null for banners).
+            native: result.ad.native
+              ? {
+                  headline: result.ad.native.headline,
+                  description: result.ad.native.description,
+                  brand: result.ad.native.brand,
+                  cta: result.ad.native.cta,
+                  logo_url: result.ad.native.logoUrl,
+                }
+              : null,
             format: result.ad.format,
             width: result.ad.width,
             height: result.ad.height,

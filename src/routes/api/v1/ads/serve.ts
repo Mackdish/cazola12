@@ -126,6 +126,13 @@ export const Route = createFileRoute("/api/v1/ads/serve")({
             ad_id: string;
             campaign_id: string;
             creative_url: string;
+            native: {
+              headline: string;
+              description: string | null;
+              brand: string | null;
+              cta: string;
+              logo_url: string | null;
+            } | null;
             format: string;
             width: number | null;
             height: number | null;
@@ -141,6 +148,16 @@ export const Route = createFileRoute("/api/v1/ads/serve")({
             ad_id: "",
             campaign_id: "",
             creative_url: result.ad.imageUrl,
+            // Native responsive ads: text, logo and button to draw with the image (null for banners).
+            native: result.ad.native
+              ? {
+                  headline: result.ad.native.headline,
+                  description: result.ad.native.description,
+                  brand: result.ad.native.brand,
+                  cta: result.ad.native.cta,
+                  logo_url: result.ad.native.logoUrl,
+                }
+              : null,
             format: result.ad.format,
             width: result.ad.width,
             height: result.ad.height,

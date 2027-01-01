@@ -16,6 +16,8 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/patterns/status-badge";
 import { CreativePreview } from "@/components/advertiser/creative-preview";
+import { NativeAdPreview } from "@/components/advertiser/native-ad-preview";
+import { nativeAssetsFromRow } from "@/lib/native-ad";
 import { LoadingState } from "@/components/patterns/states";
 import { useAdminCampaignDetail, useReviewAd, useReviewCampaign } from "@/hooks/use-advertiser";
 import {
@@ -143,13 +145,44 @@ export function CampaignReviewDialog({
                   {ads.map((ad) => {
                     const asset = (ad as typeof ad & { media_assets: { id: string } | null })
                       .media_assets;
+                    const native = nativeAssetsFromRow(
+                      ad as Parameters<typeof nativeAssetsFromRow>[0],
+                    );
                     return (
                       <li key={ad.id} className="space-y-2 rounded-lg border border-border p-3">
-                        <CreativePreview
-                          assetId={asset?.id ?? null}
-                          alt={ad.name}
-                          className="h-28 w-full"
-                        />
+                        {native ? (
+                          <>
+                            <NativeAdPreview
+                              imageAssetId={asset?.id ?? null}
+                              logoAssetId={native.logoAssetId}
+                              sizes="compact"
+                              text={{
+                                headline: native.headlines[0]!,
+                                description: native.descriptions[0] ?? null,
+                                brand: native.brand,
+                                cta: native.cta ?? "Learn More",
+                              }}
+                            />
+                            {/* Reviewers must see every variant: any of them can be shown. */}
+                            <div className="space-y-1 rounded-md bg-muted/50 p-2 text-xs">
+                              <p className="font-medium">All text in this ad</p>
+                              {native.headlines.map((h) => (
+                                <p key={"h" + h}>Headline: {h}</p>
+                              ))}
+                              {native.descriptions.map((d) => (
+                                <p key={"d" + d}>Description: {d}</p>
+                              ))}
+                              {native.brand ? <p>Business: {native.brand}</p> : null}
+                              <p>Button: {native.cta ?? "Learn More"}</p>
+                            </div>
+                          </>
+                        ) : (
+                          <CreativePreview
+                            assetId={asset?.id ?? null}
+                            alt={ad.name}
+                            className="h-28 w-full"
+                          />
+                        )}
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium">{ad.name}</p>

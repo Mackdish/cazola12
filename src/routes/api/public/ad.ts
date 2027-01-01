@@ -186,6 +186,16 @@ export const Route = createFileRoute("/api/public/ad")({
             ...result.ad,
             // Paid creatives load from TradeMall itself, not the rate-limited r2.dev address.
             imageUrl: deliverableCreativeUrl(result.ad.imageUrl, origin),
+            ...(result.ad.native
+              ? {
+                  native: {
+                    ...result.ad.native,
+                    logoUrl: result.ad.native.logoUrl
+                      ? deliverableCreativeUrl(result.ad.native.logoUrl, origin)
+                      : null,
+                  },
+                }
+              : {}),
             // Paid ads and tracked house ads click through TradeMall so the click
             // is counted; an untracked house ad links straight to its page.
             clickUrl:
