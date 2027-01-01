@@ -82,6 +82,8 @@ export type ServingCandidate = {
   organizationId?: string;
   targeting: TargetingRules;
   frequencyCap?: { impressions: number; periodHours: number } | null;
+  /** Text, logo and button for a native responsive ad; absent for image-only banners. */
+  native?: import("@/lib/native-ad").NativeAssets | null;
 };
 
 export type ServingContext = {

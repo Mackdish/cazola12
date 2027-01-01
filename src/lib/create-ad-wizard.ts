@@ -271,6 +271,8 @@ export function reviewIssues(input: {
   hoursPerWeek: number;
   frequencyCap: { impressions: number; periodHours: number } | null;
   walletBalance: number;
+  /** Native ads: headlines longer than fit small spaces. */
+  longNativeHeadlines?: number;
 }): ReviewIssue[] {
   const issues: ReviewIssue[] = [];
   const steps = { goal: 0, business: 1, ad: 2, customers: 3, budget: 4 };
@@ -320,6 +322,13 @@ export function reviewIssues(input: {
         fix: "Add headlines",
       });
   }
+  if (input.longNativeHeadlines)
+    issues.push({
+      level: "warning",
+      message: `${input.longNativeHeadlines} headline${input.longNativeHeadlines === 1 ? " is" : "s are"} over 40 characters and will be cut short in small ad spaces.`,
+      step: steps.ad,
+      fix: "Shorten",
+    });
   if (input.location === "counties" && input.counties === 0)
     issues.push({
       level: "error",
@@ -384,6 +393,12 @@ export function responsiveAdInputs(input: {
   destination: string;
   longHeadline?: string;
   logoAssetId?: string | null;
+  /**
+   * Native: TradeMall draws the image with the logo, headline, description
+   * and button, laid out for each ad space (so every ad is "responsive").
+   * Otherwise the image is shown as designed.
+   */
+  native?: boolean;
 }) {
   const headlines = input.headlines
     .map((h) => h.trim())
@@ -402,8 +417,8 @@ export function responsiveAdInputs(input: {
       0,
       120,
     ),
-    format: img.format,
-    adType: "static_image" as const,
+    format: input.native ? ("responsive" as AdFormat) : img.format,
+    adType: input.native ? ("responsive_display" as const) : ("static_image" as const),
     destinationUrl: input.destination,
     mediaAssetId: img.assetId,
     brandName: input.brand || null,

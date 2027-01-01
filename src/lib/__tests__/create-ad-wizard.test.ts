@@ -227,3 +227,52 @@ describe("Expert settings", () => {
     expect(issues.some((i) => i.message.includes("wallet is empty"))).toBe(true);
   });
 });
+
+describe("native ad style", () => {
+  it("creates native responsive ads that fit any space", () => {
+    const ads = responsiveAdInputs({
+      images: [{ assetId: "a", format: "300x250", width: 300, height: 250 }],
+      headlines: ["Fresh bread daily"],
+      descriptions: [],
+      cta: "Shop Now",
+      brand: "B",
+      destination: "https://b.co.ke/",
+      native: true,
+      logoAssetId: "logo",
+    });
+    expect(ads[0]).toMatchObject({
+      adType: "responsive_display",
+      format: "responsive",
+      logoMediaAssetId: "logo",
+    });
+    const plain = responsiveAdInputs({
+      images: [{ assetId: "a", format: "300x250", width: 300, height: 250 }],
+      headlines: ["x"],
+      descriptions: [],
+      cta: "",
+      brand: "",
+      destination: "https://b.co.ke/",
+    });
+    expect(plain[0]).toMatchObject({ adType: "static_image", format: "300x250" });
+  });
+
+  it("warns about native headlines too long for small spaces", () => {
+    const issues = reviewIssues({
+      goalChosen: true,
+      linkValid: true,
+      groups: [{ name: "M", images: 2, headlines: 2, imageShapes: 2 }],
+      dailyBudget: 500,
+      bidAmount: 5,
+      bidType: "cpc",
+      location: "kenya",
+      counties: 0,
+      hoursPerWeek: 0,
+      frequencyCap: null,
+      walletBalance: 100,
+      longNativeHeadlines: 2,
+    });
+    expect(issues.map((i) => i.message)).toEqual([
+      "2 headlines are over 40 characters and will be cut short in small ad spaces.",
+    ]);
+  });
+});

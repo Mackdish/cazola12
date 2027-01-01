@@ -47,6 +47,24 @@ function fail(message: string): never {
   throw new MediaError(message);
 }
 
+/**
+ * Viewing a creative: members of the advertiser, or platform staff (who must
+ * see ads to review them). Changing creatives still requires membership.
+ */
+async function assertCanViewCreative(ctx: Ctx, organizationId: string) {
+  const db = await admin();
+  const { data, error } = await db
+    .from("organization_members")
+    .select("status")
+    .eq("organization_id", organizationId)
+    .eq("user_id", ctx.userId)
+    .maybeSingle();
+  if (!error && data?.status === "active") return;
+  const staff = await ctx.supabase.rpc("is_platform_staff", { _user_id: ctx.userId });
+  if (!staff.error && staff.data === true) return;
+  fail("You don't have permission to view this creative.");
+}
+
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin as unknown as Client;
@@ -174,7 +192,7 @@ export async function signedCreativeUrl(ctx: Ctx, assetId: string) {
     .maybeSingle();
   if (error) fail("We couldn't load that creative.");
   if (!asset) fail("That creative doesn't exist, or you don't have access to it.");
-  await assertOrgMember(ctx, asset.organization_id);
+  await assertCanViewCreative(ctx, asset.organization_id);
 
   if (asset.storage_provider === "supabase") {
     const signed = await service.storage

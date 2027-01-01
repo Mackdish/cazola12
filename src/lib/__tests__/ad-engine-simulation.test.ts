@@ -366,6 +366,39 @@ describe("serveAd() end to end, real code, fake database", () => {
     });
     expect(outcome(expired.res)).toBe("SERVED");
   });
+
+  it("Native responsive ad: sends this view's text, the logo and the zone's exact box", async () => {
+    const { res } = await serve((d) => {
+      d.zones[0]!.format = "728x90";
+      Object.assign(d.ads[0]!, {
+        format: "responsive",
+        ad_type: "responsive_display",
+        headlines: ["Fresh styles, fair prices", "Book your braids today"],
+        descriptions: ["Walk-ins welcome in Westlands."],
+        brand_name: "Mama Njeri Salon",
+        cta: "Book Now",
+        logo_media_asset_id: "asset-2",
+      });
+    });
+    expect(outcome(res)).toBe("SERVED");
+    type Served = { ad: { native?: Record<string, string | null>; display?: unknown } };
+    const ad = (res as Served).ad;
+    expect(["Fresh styles, fair prices", "Book your braids today"]).toContain(
+      ad.native?.["headline"],
+    );
+    expect(ad.native).toMatchObject({
+      description: "Walk-ins welcome in Westlands.",
+      brand: "Mama Njeri Salon",
+      cta: "Book Now",
+    });
+    expect(ad.native?.["logoUrl"]).toContain("asset-2");
+    expect(ad.display).toEqual({ width: 728, height: 90, fit: "cover" });
+  });
+
+  it("Image-only ads carry no native block", async () => {
+    const { res } = await serve();
+    expect((res as { ad: { native?: unknown } }).ad.native).toBeUndefined();
+  });
 });
 
 afterAll(() => {

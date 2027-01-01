@@ -5,6 +5,7 @@
  * (zone lookup + candidate fetch), one signed-URL call for the creative, and a
  * single insert per impression or click. No dashboard code is reachable here.
  */
+import { nativeAssetsFromRow, nativeBox, pickNativeText, type NativeText } from "@/lib/native-ad";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { parseSchedule, type RequestSignals } from "@/lib/advertiser-domain";
 import { computeCreativeDisplay, type CreativeDisplay } from "@/lib/creative-fit";
@@ -165,7 +166,7 @@ async function loadCandidatesUncached(zone: ZoneContext): Promise<ServingCandida
     let query = supabaseAdmin
       .from("ads")
       .select(
-        `id, name, format, status, approval_status, destination_url, media_asset_id, campaign_id, campaigns!inner(id, organization_id, status, approval_status, bid_type, bid_amount, total_budget, spent_amount, daily_budget, priority, start_date, end_date, campaign_targeting(countries, counties, cities, devices, operating_systems, browsers, website_categories, schedule, frequency_cap))`,
+        `id, name, format, status, approval_status, destination_url, media_asset_id, campaign_id, ad_type, headlines, descriptions, brand_name, cta, logo_media_asset_id, campaigns!inner(id, organization_id, status, approval_status, bid_type, bid_amount, total_budget, spent_amount, daily_budget, priority, start_date, end_date, campaign_targeting(countries, counties, cities, devices, operating_systems, browsers, website_categories, schedule, frequency_cap))`,
       )
       .eq("status", "active")
       .eq("approval_status", "approved")
@@ -258,6 +259,7 @@ async function loadCandidatesUncached(zone: ZoneContext): Promise<ServingCandida
         frequencyCap: targeting?.frequency_cap ?? null,
       },
       frequencyCap: targeting?.frequency_cap ?? null,
+      native: nativeAssetsFromRow(row),
     } satisfies ServingCandidate;
   });
 }
@@ -426,6 +428,11 @@ export type AdResponse =
         clickUrl: string;
         /** Box + fit the publisher SDK should draw the creative in (see creative-fit.ts). */
         display?: CreativeDisplay;
+        /**
+         * Native responsive ad: the SDK draws this text, the logo and a button
+         * with the image, laid out for the space (see native-ad.ts). Plain text.
+         */
+        native?: NativeText & { logoUrl: string | null };
       };
     }
   | { ok: false; reason: "unknown_zone" | "zone_unavailable" | "no_ad" | "blocked_ip" | "serve_timeout" };
@@ -682,6 +689,17 @@ async function serveAdInner(input: AdRequestInput): Promise<AdResponse> {
   });
 
   const fallbackSize = FORMAT_SIZES[winner.adFormat];
+  // Native ads: pick this impression's text and fill the space exactly (a
+  // fixed slot) or as a full-width card (a responsive slot).
+  const native = winner.native
+    ? {
+        ...pickNativeText(winner.native, input.requestId),
+        logoUrl: winner.native.logoAssetId
+          ? ((await creativeUrl(winner.native.logoAssetId))?.url ?? null)
+          : null,
+      }
+    : null;
+  const box = native ? nativeBox(zone.zoneFormat) : null;
   console.debug("[ad] serve_total_ms", Date.now() - t0);
   return {
     ok: true,
@@ -692,12 +710,19 @@ async function serveAdInner(input: AdRequestInput): Promise<AdResponse> {
       width: creative.width ?? fallbackSize.width,
       height: creative.height ?? fallbackSize.height,
       // Auto-size the creative to the slot it is being served into.
-      display: computeCreativeDisplay({
-        zoneFormat: zone.zoneFormat,
-        adFormat: winner.adFormat,
-        naturalWidth: creative.width,
-        naturalHeight: creative.height,
-      }),
+      ...(native
+        ? box
+          ? { display: { width: box.width, height: box.height, fit: "cover" as const } }
+          : {}
+        : {
+            display: computeCreativeDisplay({
+              zoneFormat: zone.zoneFormat,
+              adFormat: winner.adFormat,
+              naturalWidth: creative.width,
+              naturalHeight: creative.height,
+            }),
+          }),
+      ...(native ? { native } : {}),
       imageUrl: creative.url,
       alt: winner.adName,
       clickUrl: "", // filled in by the route, which knows the request origin

@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { CreativePreview } from "@/components/advertiser/creative-preview";
 import { MpesaTopUp } from "@/components/advertiser/mpesa-topup";
+import { NativeAdPreview } from "@/components/advertiser/native-ad-preview";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -171,6 +172,7 @@ export function CreateAdWizard({
   const [logo, setLogo] = useState<{ assetId: string } | null>(null);
   const [urlParams, setUrlParams] = useState("");
   const [cta, setCta] = useState("");
+  const [adStyle, setAdStyle] = useState<"native" | "image">("native");
   const [alwaysOn, setAlwaysOn] = useState(true);
   const [scheduleDays, setScheduleDays] = useState<string[]>(ALL_DAYS);
   const [startHour, setStartHour] = useState(8);
@@ -283,6 +285,7 @@ export function CreateAdWizard({
     setLogo(null);
     setUrlParams("");
     setCta("");
+    setAdStyle("native");
     setAlwaysOn(true);
     setScheduleDays(ALL_DAYS);
     setCapOn(false);
@@ -543,6 +546,7 @@ export function CreateAdWizard({
           images: g.images,
           headlines: g.headlines,
           descriptions: expert ? g.descriptions : g.descriptions.slice(0, 1),
+          native: adStyle === "native",
           cta: cta || (goal ? CTA_FOR_GOAL[goal] : "Learn More"),
           brand,
           destination: finalLink,
@@ -597,6 +601,10 @@ export function CreateAdWizard({
     hoursPerWeek: expert ? hoursPerWeek : 0,
     frequencyCap: expert ? frequencyCap : null,
     walletBalance: balance,
+    longNativeHeadlines:
+      adStyle === "native"
+        ? groups.reduce((n, g) => n + g.headlines.filter((h) => h.trim().length > 40).length, 0)
+        : 0,
   }).filter((issue) => !(issue.step === 5 && topUp > 0));
   const hasErrors = issues.some((issue) => issue.level === "error");
   const totalImages = groups.reduce((sum, g) => sum + g.images.length, 0);
@@ -809,6 +817,40 @@ export function CreateAdWizard({
               </div>
             ) : null}
             <div className="space-y-2">
+              <Label>Ad style</Label>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  aria-pressed={adStyle === "native"}
+                  onClick={() => setAdStyle("native")}
+                  className={cn(
+                    "rounded-lg border p-3 text-left transition-colors",
+                    adStyle === "native" ? "border-primary bg-primary/10" : "hover:bg-muted/50",
+                  )}
+                >
+                  <p className="text-sm font-medium">Responsive (recommended)</p>
+                  <p className="text-xs text-muted-foreground">
+                    TradeMall adds your headline, {expert ? "logo " : ""}and a button to your image,
+                    and fits it to every ad space.
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={adStyle === "image"}
+                  onClick={() => setAdStyle("image")}
+                  className={cn(
+                    "rounded-lg border p-3 text-left transition-colors",
+                    adStyle === "image" ? "border-primary bg-primary/10" : "hover:bg-muted/50",
+                  )}
+                >
+                  <p className="text-sm font-medium">Image only</p>
+                  <p className="text-xs text-muted-foreground">
+                    Your banner exactly as designed. Put any text you want in the image itself.
+                  </p>
+                </button>
+              </div>
+            </div>
+            <div className="space-y-2">
               <Label>Images</Label>
               <p className="text-xs text-muted-foreground">
                 Add up to {MAX_IMAGES}. Different shapes (square, wide, tall) let your ad fit more
@@ -883,6 +925,7 @@ export function CreateAdWizard({
               <p className="text-xs text-muted-foreground">
                 Short lines about your business. Add a few different ones. "Make with AI" fills
                 empty boxes from your website.
+                {adStyle === "native" ? " Up to about 30 characters fits every ad space." : ""}
               </p>
               {headlines.slice(0, visibleHeadlines).map((value, i) => (
                 <Input
@@ -999,6 +1042,28 @@ export function CreateAdWizard({
                   />
                 </Field>
               </div>
+            ) : null}
+
+            {adStyle === "native" && images[0] ? (
+              <details className="rounded-lg border p-3" open>
+                <summary className="cursor-pointer text-sm font-medium">
+                  Preview: how your ad looks on websites
+                </summary>
+                <p className="mb-3 mt-1 text-xs text-muted-foreground">
+                  Each view shows one of your headlines and descriptions; TradeMall rotates them.
+                </p>
+                <NativeAdPreview
+                  imageAssetId={images[0].assetId}
+                  logoAssetId={expert ? (logo?.assetId ?? null) : null}
+                  sizes={expert ? "all" : "compact"}
+                  text={{
+                    headline: activeHeadlines[0] || `${brand || "Your business"}: visit us today`,
+                    description: descriptions.find((d) => d.trim()) ?? null,
+                    brand: brand || null,
+                    cta: cta || (goal ? CTA_FOR_GOAL[goal] : "Learn More"),
+                  }}
+                />
+              </details>
             ) : null}
 
             <Footer back={() => setStep(1)}>
