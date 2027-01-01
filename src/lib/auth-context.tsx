@@ -217,8 +217,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: window.location.origin,
-        queryParams: { access_type: "offline", prompt: "consent" },
+        // Come back to the sign-in page: it sends a signed-in user straight to
+        // their dashboard (homePath). Returning to "/" left them on the home page.
+        redirectTo: `${window.location.origin}/auth`,
+        // Only sign-in is needed (no Google API access), so let people pick an
+        // account instead of showing the full consent screen every time.
+        queryParams: { prompt: "select_account" },
       },
     });
     return error ? toFriendlyError(error, "Google sign-in failed") : null;
