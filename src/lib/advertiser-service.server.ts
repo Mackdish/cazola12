@@ -5,6 +5,7 @@
  * write to the signed-in user's organizations. Admin-only actions additionally
  * assert platform roles before touching gated columns.
  */
+import { campaignChangeError, campaignEditRules } from "@/lib/campaign-edit-rules";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
@@ -399,8 +400,17 @@ export async function updateCampaign(
   },
 ) {
   const current = await loadOwnCampaign(ctx, input.campaignId);
-  if (current.status !== "draft" && current.status !== "rejected") {
-    fail("Only draft or rejected campaigns can be edited. Pause the campaign first.");
+  // Google Ads style: budgets, bids and dates can change at any stage (no new
+  // review); only the campaign link is fixed once submitted, and a completed
+  // campaign is read-only. See campaign-edit-rules.ts.
+  const { campaignId: _campaignId, ...change } = input;
+  const changeError = campaignChangeError(current.status, change);
+  if (changeError) fail(changeError);
+  if (
+    input.totalBudget !== undefined &&
+    input.totalBudget < Number(current.spent_amount ?? 0)
+  ) {
+    fail("The total budget can't be lower than what this campaign has already spent.");
   }
 
   const patch: CampaignUpdate = {};
@@ -560,6 +570,8 @@ async function assertCampaignSubmittable(ctx: Ctx, campaignId: string) {
 
 export async function createAdGroup(ctx: Ctx, input: { campaignId: string; name: string }) {
   const campaign = await loadOwnCampaign(ctx, input.campaignId);
+  if (!campaignEditRules(campaign.status).canEditAds)
+    fail("This campaign has ended and can't be changed.");
   const { data, error } = await ctx.supabase
     .from("ad_groups")
     .insert({
@@ -626,6 +638,8 @@ export async function createAd(
   },
 ) {
   const campaign = await loadOwnCampaign(ctx, input.campaignId);
+  if (!campaignEditRules(campaign.status).canEditAds)
+    fail("This campaign has ended. Create a new campaign to add ads.");
   const destination = normalizeDestinationUrl(input.destinationUrl);
   if (!destination) fail("Enter a valid https destination URL.");
 
@@ -776,6 +790,8 @@ export async function saveTargeting(
   },
 ) {
   const campaign = await loadOwnCampaign(ctx, input.campaignId);
+  if (!campaignEditRules(campaign.status).canEditTargeting)
+    fail("This campaign has ended and can't be changed.");
   const row = {
     campaign_id: campaign.id,
     organization_id: campaign.organization_id,

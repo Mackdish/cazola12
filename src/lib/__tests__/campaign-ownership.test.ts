@@ -87,3 +87,41 @@ describe("campaign ownership", () => {
     );
   });
 });
+
+describe("editing at every stage (Google Ads style)", () => {
+  it("changes the budget and bid of a live campaign without a new review", async () => {
+    tables.campaigns[0].status = "active";
+    tables.campaigns[0].spent_amount = 100;
+    await expect(
+      updateCampaign(owner, {
+        campaignId: "c1",
+        dailyBudget: 300,
+        totalBudget: 2000,
+        bidAmount: 6,
+      }),
+    ).resolves.toMatchObject({ daily_budget: 300, total_budget: 2000 });
+    expect(updates[0]?.patch).not.toHaveProperty("approval_status");
+  });
+
+  it("keeps the campaign link fixed after submitting", async () => {
+    tables.campaigns[0].status = "pending_review";
+    await expect(
+      updateCampaign(owner, { campaignId: "c1", landingPageUrl: "https://other.co.ke" }),
+    ).rejects.toThrow(/Edit the link on each ad/);
+  });
+
+  it("won't lower the total budget below what's already spent", async () => {
+    tables.campaigns[0].status = "active";
+    tables.campaigns[0].spent_amount = 900;
+    await expect(updateCampaign(owner, { campaignId: "c1", totalBudget: 500 })).rejects.toThrow(
+      /already spent/,
+    );
+  });
+
+  it("keeps a completed campaign read-only", async () => {
+    tables.campaigns[0].status = "completed";
+    await expect(updateCampaign(owner, { campaignId: "c1", name: "Again" })).rejects.toThrow(
+      /ended/,
+    );
+  });
+});

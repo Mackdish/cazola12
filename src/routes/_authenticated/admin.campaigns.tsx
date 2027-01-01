@@ -59,7 +59,7 @@ function CampaignsPage() {
   const { data, isLoading, error, refetch } = useAdminCampaigns();
 
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<CampaignStatus | "all">("all");
+  const [status, setStatus] = useState<CampaignStatus | "all" | "ads_waiting">("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [sortBy, setSortBy] = useState<CampaignSortKey>("created_at");
@@ -72,7 +72,10 @@ function CampaignsPage() {
       const text =
         `${row.name} ${row.organizations?.name ?? ""} ${row.advertisers?.business_name ?? ""}`.toLowerCase();
       if (searchLower && !text.includes(searchLower)) return false;
-      if (status !== "all" && row.status !== status) return false;
+      if (status === "ads_waiting") {
+        const waiting = (row.ads ?? []).some((ad: { approval_status?: string }) => ad.approval_status === "pending");
+        if (!waiting || row.status === "draft") return false;
+      } else if (status !== "all" && row.status !== status) return false;
       if (from && row.created_at.slice(0, 10) < from) return false;
       if (to && row.created_at.slice(0, 10) > to) return false;
       return true;
@@ -128,7 +131,18 @@ function CampaignsPage() {
     {
       id: "ads",
       header: "Ads",
-      cell: (row) => <span className="text-numeric">{(row.ads ?? []).length}</span>,
+      cell: (row) => {
+        // Ads added or edited after a campaign was approved wait here for review.
+        const waiting = (row.ads ?? []).filter((ad: { approval_status?: string }) => ad.approval_status === "pending").length;
+        return (
+          <span className="flex items-center gap-2">
+            <span className="text-numeric">{(row.ads ?? []).length}</span>
+            {waiting > 0 && row.status !== "pending_review" && row.status !== "draft" ? (
+              <StatusBadge tone="pending">{waiting} to review</StatusBadge>
+            ) : null}
+          </span>
+        );
+      },
     },
     {
       id: "budget",
@@ -186,7 +200,7 @@ function CampaignsPage() {
         <Select
           value={status}
           onValueChange={(value) => {
-            setStatus(value as CampaignStatus | "all");
+            setStatus(value as CampaignStatus | "all" | "ads_waiting");
             setPage(1);
           }}
         >
@@ -195,6 +209,7 @@ function CampaignsPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="ads_waiting">Ads waiting for review</SelectItem>
             {CAMPAIGN_STATUSES.map((entry) => (
               <SelectItem key={entry.value} value={entry.value}>
                 {entry.label}
