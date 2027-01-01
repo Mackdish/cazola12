@@ -8,7 +8,16 @@ import type { SetupProgress } from "@/lib/setup-checklist";
 import { cn } from "@/lib/utils";
 
 /** "Get set up" card: every step with its state, and one clear next action. */
-export function SetupChecklist({ title, progress }: { title: string; progress: SetupProgress }) {
+export function SetupChecklist({
+  title,
+  progress,
+  onStepAction,
+}: {
+  title: string;
+  progress: SetupProgress;
+  /** Handle a step's button in the page (e.g. open a dialog) instead of navigating. */
+  onStepAction?: Partial<Record<string, () => void>>;
+}) {
   if (progress.complete) return null;
   const total = progress.steps.length;
   return (
@@ -68,12 +77,23 @@ export function SetupChecklist({ title, progress }: { title: string; progress: S
                 </div>
                 {isNext ? (
                   <div className="basis-full pl-10 sm:basis-auto sm:shrink-0 sm:pl-0">
-                    <Button asChild size="sm" className="w-full sm:w-auto">
-                      <Link to={step.action.to}>
+                    {onStepAction?.[step.id] ? (
+                      <Button
+                        size="sm"
+                        className="w-full sm:w-auto"
+                        onClick={onStepAction[step.id]}
+                      >
                         {step.action.label}
                         <ChevronRight className="size-4" />
-                      </Link>
-                    </Button>
+                      </Button>
+                    ) : (
+                      <Button asChild size="sm" className="w-full sm:w-auto">
+                        <Link to={step.action.to}>
+                          {step.action.label}
+                          <ChevronRight className="size-4" />
+                        </Link>
+                      </Button>
+                    )}
                   </div>
                 ) : null}
               </li>

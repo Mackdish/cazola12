@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Search, Sparkles } from "lucide-react";
+import { Plus, Search, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/patterns/stat
 import { StatusBadge } from "@/components/patterns/status-badge";
 import { CampaignDialog } from "@/components/advertiser/campaign-dialog";
 import { AiCopilotDialog } from "@/components/advertiser/ai-copilot-dialog";
+import { CreateAdWizard } from "@/components/advertiser/create-ad-wizard";
 import { WorkspaceGuard } from "@/components/shell/workspace-guard";
 import { useAdvertiserOrg, useCampaigns } from "@/hooks/use-advertiser";
 import { useBillingSettings } from "@/hooks/use-billing";
@@ -66,6 +67,7 @@ function CampaignsPage() {
   const [direction, setDirection] = useState<SortDirection>("desc");
   const [page, setPage] = useState(1);
   const [aiOpen, setAiOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   const result = useMemo(
     () =>
@@ -141,6 +143,9 @@ function CampaignsPage() {
               <Sparkles className="mr-1 size-4" /> AI Copilot
             </Button>
             <CampaignDialog organizationId={organizationId} />
+            <Button size="sm" onClick={() => setWizardOpen(true)} disabled={!organizationId}>
+              <Plus className="mr-1 size-4" /> Create an ad
+            </Button>
           </div>
         }
       />
@@ -289,6 +294,11 @@ function CampaignsPage() {
       )}
 
       <AiCopilotDialog open={aiOpen} onOpenChange={setAiOpen} />
+      <CreateAdWizard
+        organizationId={organizationId}
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+      />
     </WorkspaceGuard>
   );
 }
