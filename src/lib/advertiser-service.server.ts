@@ -216,6 +216,7 @@ export async function getCampaignDetail(ctx: Ctx, campaignId: string) {
     .maybeSingle();
   if (campaign.error) fail("We couldn't load that campaign.");
   if (!campaign.data) fail("That campaign doesn't exist, or you don't have access to it.");
+  await assertCampaignAccess(ctx, campaign.data.organization_id);
 
   const [groups, ads, targeting, assets] = await Promise.all([
     db.from("ad_groups").select("*").eq("campaign_id", campaignId).order("created_at"),
@@ -463,14 +464,24 @@ async function loadOwnCampaign(ctx: Ctx, campaignId: string) {
     .maybeSingle();
   if (error) fail("We couldn't load that campaign.");
   if (!data) fail("That campaign doesn't exist, or you don't have access to it.");
-  console.error("[TARGETING_AUTH_DEBUG] loadOwnCampaign", {
-    userId: ctx.userId,
-    campaignId,
-    campaignOrganizationId: (data as any).organization_id,
-    campaignAdvertiserId: (data as any).advertiser_id,
-    campaignStatus: (data as any).status,
-  });
+  // The service-role read bypasses RLS, so ownership must be checked here:
+  // only active members of the campaign's organization may act on it.
+  await assertCampaignAccess(ctx, data.organization_id);
   return data;
+}
+
+/** Same message as "not found", so a stranger can't tell a campaign exists. */
+async function assertCampaignAccess(ctx: Ctx, organizationId: string) {
+  const db = await admin();
+  const { data, error } = await db
+    .from("organization_members")
+    .select("status")
+    .eq("organization_id", organizationId)
+    .eq("user_id", ctx.userId)
+    .maybeSingle();
+  if (error) fail("We couldn't verify your organization access.");
+  if (!data || data.status !== "active")
+    fail("That campaign doesn't exist, or you don't have access to it.");
 }
 
 /** Advertiser-driven lifecycle move (submit, pause, resume, complete, rework). */
@@ -714,6 +725,7 @@ export async function attachCreativeToAd(ctx: Ctx, input: { adId: string; mediaA
   const ad = await db.from("ads").select("*").eq("id", input.adId).maybeSingle();
   if (ad.error) fail("We couldn't load that ad.");
   if (!ad.data) fail("That ad doesn't exist, or you don't have access to it.");
+  await assertCampaignAccess(ctx, ad.data.organization_id);
   await assertCreativeFits(ctx, input.mediaAssetId, ad.data.organization_id, ad.data.format);
 
   const { data, error } = await db
