@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { useMemo } from "react";
 import { SetupChecklist } from "@/components/patterns/setup-checklist";
+import { CreateAdWizard } from "@/components/advertiser/create-ad-wizard";
 import { advertiserSetup } from "@/lib/setup-checklist";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import {
   Files,
   Megaphone,
+  Plus,
   Sparkles,
   TrendingUp,
   Wallet,
@@ -59,6 +62,7 @@ const DEFAULT_DATE_RANGE = {
 };
 
 function AdvertiserOverviewPage() {
+  const [wizardOpen, setWizardOpen] = useState(false);
   const { organizationId } = useAdvertiserOrg();
   const profile = useAdvertiserProfile(organizationId);
   const campaigns = useCampaigns(organizationId);
@@ -102,7 +106,11 @@ function AdvertiserOverviewPage() {
         eyebrow="Advertiser"
         title="Dashboard"
         description="Monitor your campaign performance, spend, and creative inventory."
-        actions={<CampaignDialog organizationId={organizationId} />}
+        actions={
+          <Button onClick={() => setWizardOpen(true)} disabled={!organizationId}>
+            <Plus className="size-4" /> Create an ad
+          </Button>
+        }
       />
 
       {campaigns.isLoading ? (
@@ -115,7 +123,14 @@ function AdvertiserOverviewPage() {
         />
       ) : (
         <>
-          <SetupChecklist title="Get your first ad live" progress={setup} />
+          <SetupChecklist
+            title="Get your first ad live"
+            progress={setup}
+            onStepAction={{
+              campaign: () => setWizardOpen(true),
+              ad: () => setWizardOpen(true),
+            }}
+          />
           {!hasActivity ? null : (
             <>
               <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -218,6 +233,11 @@ function AdvertiserOverviewPage() {
           )}
         </>
       )}
+      <CreateAdWizard
+        organizationId={organizationId}
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+      />
     </WorkspaceGuard>
   );
 }
