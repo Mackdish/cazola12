@@ -88,7 +88,30 @@ export type ServingContext = {
   /** UTC instant of the request. */
   now: Date;
   signals: RequestSignals;
+  /**
+   * Per-request seed (the request id). Ads with exactly the same score take
+   * turns across requests instead of the same one always winning. Without a
+   * seed, ties break on ad id (deterministic, used by tests).
+   */
+  rotationSeed?: string | undefined;
 };
+
+/** Small, fast string hash (FNV-1a + murmur3 finalizer) for tie-breaking. */
+function tieHash(seed: string, adId: string): number {
+  let h = 0x811c9dc5;
+  const text = seed + ":" + adId;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  // murmur3 finalizer: spreads similar inputs (req-1, req-2, …) evenly.
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
 
 // -------------------------------------------------------------- eligibility
 
@@ -199,7 +222,11 @@ export function valuePerImpression(
  *       × pacing weight (campaigns with budget left outrank nearly-spent ones)
  *       × format weight (an exact size beats a responsive fallback)
  */
-export function scoreCandidate(candidate: ServingCandidate, zone: ZoneContext, assumedCtr = 0.01): number {
+export function scoreCandidate(
+  candidate: ServingCandidate,
+  zone: ZoneContext,
+  assumedCtr = 0.01,
+): number {
   const value = valuePerImpression(candidate, assumedCtr);
   const priorityWeight = Math.min(10, Math.max(1, candidate.priority)) / 5;
   const total = Number(candidate.totalBudget) || 0;
@@ -214,8 +241,9 @@ export type SelectionResult = {
 };
 
 /**
- * Picks the highest scoring eligible candidate. Ties break on ad id so the same
- * request always yields the same ad — swap this function for an auction later.
+ * Picks the highest scoring eligible candidate. Equal scores (e.g. several
+ * images of one responsive ad) rotate evenly across requests via
+ * ctx.rotationSeed; the same request always yields the same ad.
  */
 export function rankCandidates(
   candidates: ServingCandidate[],
@@ -226,7 +254,15 @@ export function rankCandidates(
   return candidates
     .filter((candidate) => candidateIsEligible(candidate, zone, ctx).eligible)
     .map((candidate) => ({ candidate, score: scoreCandidate(candidate, zone, assumedCtr) }))
-    .sort((a, b) => b.score - a.score || a.candidate.adId.localeCompare(b.candidate.adId));
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        (ctx.rotationSeed
+          ? tieHash(ctx.rotationSeed, a.candidate.adId) -
+            tieHash(ctx.rotationSeed, b.candidate.adId)
+          : 0) ||
+        a.candidate.adId.localeCompare(b.candidate.adId),
+    );
 }
 
 export function selectAd(

@@ -583,7 +583,11 @@ async function serveAdInner(input: AdRequestInput): Promise<AdResponse> {
   // looking for the first candidate whose creative is actually deliverable.
   // Previously, a top-ranked ad with a missing/unready/private creative caused
   // an immediate no-fill even when a lower-ranked valid ad was available.
-  const rankedCandidates = rankCandidates(fundedCandidates, zone, { now, signals });
+  const rankedCandidates = rankCandidates(fundedCandidates, zone, {
+    now,
+    signals,
+    rotationSeed: input.requestId,
+  });
   if (rankedCandidates.length === 0) {
     // Every funded candidate was rejected by the eligibility gate. Log a
     // histogram of the reasons (budget_exhausted, targeting_mismatch,

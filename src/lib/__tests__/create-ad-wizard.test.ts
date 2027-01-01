@@ -159,3 +159,71 @@ describe("county matching", () => {
     expect(targetingMatches(rules([]), {})).toBe(true);
   });
 });
+
+import {
+  appendUrlParams,
+  buildSchedule,
+  reviewIssues,
+  scheduledHoursPerWeek,
+} from "@/lib/create-ad-wizard";
+
+describe("Expert settings", () => {
+  it("builds an ad schedule in Nairobi time, or none for 'any time'", () => {
+    expect(buildSchedule(["mon", "tue"], 9, 18)).toEqual({
+      schedule: {
+        timezone: "Africa/Nairobi",
+        mon: [{ start: 9, end: 18 }],
+        tue: [{ start: 9, end: 18 }],
+      },
+    });
+    expect(buildSchedule(["mon", "tue", "wed", "thu", "fri", "sat", "sun"], 0, 24)).toEqual({
+      schedule: {},
+    });
+    expect(buildSchedule(["mon"], 18, 9)).toHaveProperty("error");
+    expect(buildSchedule([], 9, 18)).toHaveProperty("error");
+    expect(scheduledHoursPerWeek(["mon", "tue"], 9, 18)).toBe(18);
+  });
+
+  it("adds URL parameters to the link", () => {
+    expect(
+      appendUrlParams("https://shop.co.ke/offer", "utm_source=trademall&utm_campaign=jan"),
+    ).toBe("https://shop.co.ke/offer?utm_source=trademall&utm_campaign=jan");
+    expect(appendUrlParams("https://shop.co.ke/?a=1", "?b=2")).toBe("https://shop.co.ke/?a=1&b=2");
+    expect(appendUrlParams("https://shop.co.ke/", "")).toBe("https://shop.co.ke/");
+    expect(appendUrlParams("http://shop.co.ke/", "x=1")).toBeNull();
+  });
+
+  it("lists review problems, errors first-class and linked to their step", () => {
+    const base = {
+      goalChosen: true,
+      linkValid: true,
+      groups: [{ name: "Main", images: 2, headlines: 3, imageShapes: 2 }],
+      dailyBudget: 500,
+      bidAmount: 5,
+      bidType: "cpc" as const,
+      location: "kenya" as const,
+      counties: 0,
+      hoursPerWeek: 0,
+      frequencyCap: null,
+      walletBalance: 1000,
+    };
+    expect(reviewIssues(base)).toEqual([]);
+    const issues = reviewIssues({
+      ...base,
+      groups: [
+        { name: "Main", images: 1, headlines: 1, imageShapes: 1 },
+        { name: "Promo", images: 0, headlines: 0, imageShapes: 0 },
+      ],
+      dailyBudget: 20,
+      hoursPerWeek: 10,
+      walletBalance: 0,
+    });
+    expect(issues.filter((i) => i.level === "error").map((i) => i.message)).toEqual([
+      "Add at least one image in “Promo”.",
+      "Add at least one headline in “Promo”.",
+    ]);
+    expect(issues.find((i) => i.message.includes("clicks"))?.step).toBe(4);
+    expect(issues.some((i) => i.message.includes("hours a week"))).toBe(true);
+    expect(issues.some((i) => i.message.includes("wallet is empty"))).toBe(true);
+  });
+});

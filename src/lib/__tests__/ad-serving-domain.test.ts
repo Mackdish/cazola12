@@ -278,8 +278,61 @@ describe("frequency capping", () => {
   });
 
   it("changes the session id when the input changes", () => {
-    const a = deriveSessionId({ ipAddress: "1.2.3.4", userAgent: "ua", device: "desktop", os: "windows", browser: "chrome" });
-    const b = deriveSessionId({ ipAddress: "5.6.7.8", userAgent: "ua", device: "desktop", os: "windows", browser: "chrome" });
+    const a = deriveSessionId({
+      ipAddress: "1.2.3.4",
+      userAgent: "ua",
+      device: "desktop",
+      os: "windows",
+      browser: "chrome",
+    });
+    const b = deriveSessionId({
+      ipAddress: "5.6.7.8",
+      userAgent: "ua",
+      device: "desktop",
+      os: "windows",
+      browser: "chrome",
+    });
     expect(a).not.toBe(b);
+  });
+});
+
+describe("rotation of equally good ads", () => {
+  it("still breaks ties on ad id without a seed (deterministic)", () => {
+    const a = candidate({ adId: "aaa" });
+    const b = candidate({ adId: "bbb" });
+    expect(selectAd([b, a], zone, ctx).winner?.adId).toBe("aaa");
+  });
+
+  it("takes turns across requests, and repeats for the same request", () => {
+    const ads = ["img-1", "img-2", "img-3"].map((adId) => candidate({ adId }));
+    const wins: Record<string, number> = {};
+    for (let i = 0; i < 3000; i++) {
+      const winner = selectAd(ads, zone, { ...ctx, rotationSeed: `req-${i}` }).winner!.adId;
+      wins[winner] = (wins[winner] ?? 0) + 1;
+    }
+    for (const id of ["img-1", "img-2", "img-3"]) {
+      expect(wins[id]).toBeGreaterThan(900); // ~1000 each
+    }
+    const once = selectAd(ads, zone, { ...ctx, rotationSeed: "req-42" }).winner!.adId;
+    expect(selectAd(ads, zone, { ...ctx, rotationSeed: "req-42" }).winner!.adId).toBe(once);
+  });
+
+  it("never lets rotation beat a higher score", () => {
+    const rich = candidate({ adId: "zzz", bidAmount: 50 });
+    const cheap = candidate({ adId: "aaa", bidAmount: 5 });
+    for (let i = 0; i < 200; i++) {
+      expect(selectAd([cheap, rich], zone, { ...ctx, rotationSeed: `r${i}` }).winner?.adId).toBe(
+        "zzz",
+      );
+    }
+  });
+});
+
+describe("ad schedule in Nairobi time", () => {
+  it("runs 09:00-18:00 EAT, which is 06:00-15:00 UTC", () => {
+    const schedule = parseSchedule({ timezone: "Africa/Nairobi", tue: [{ start: 9, end: 18 }] });
+    expect(scheduleMatches(schedule, "tue", 6, new Date("2026-03-10T06:30:00Z"))).toBe(true); // 09:30 EAT
+    expect(scheduleMatches(schedule, "tue", 5, new Date("2026-03-10T05:30:00Z"))).toBe(false); // 08:30 EAT
+    expect(scheduleMatches(schedule, "tue", 15, new Date("2026-03-10T15:30:00Z"))).toBe(false); // 18:30 EAT
   });
 });
