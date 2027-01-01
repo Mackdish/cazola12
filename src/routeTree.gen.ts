@@ -15,6 +15,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdvertisersRouteImport } from './routes/advertisers'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CtDotjsRouteImport } from './routes/ct[.]js'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -71,6 +72,7 @@ import { Route as AuthenticatedAdvertiserIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdvertiserAdvertisementsRouteImport } from './routes/_authenticated/advertiser.advertisements'
 import { Route as AuthenticatedAdvertiserAnalyticsRouteImport } from './routes/_authenticated/advertiser.analytics'
 import { Route as AuthenticatedAdvertiserApiRouteImport } from './routes/_authenticated/advertiser.api'
+import { Route as AuthenticatedAdvertiserConversionsRouteImport } from './routes/_authenticated/advertiser.conversions'
 import { Route as AuthenticatedAdvertiserCreativesRouteImport } from './routes/_authenticated/advertiser.creatives'
 import { Route as AuthenticatedAdvertiserReferralsRouteImport } from './routes/_authenticated/advertiser.referrals'
 import { Route as AuthenticatedAdvertiserSettingsRouteImport } from './routes/_authenticated/advertiser.settings'
@@ -94,6 +96,7 @@ import { Route as ApiEmailUnsubscribeRouteImport } from './routes/api/email/unsu
 import { Route as ApiPublicAdRouteImport } from './routes/api/public/ad'
 import { Route as ApiPublicAdReportRouteImport } from './routes/api/public/ad-report'
 import { Route as ApiPublicClickRouteImport } from './routes/api/public/click'
+import { Route as ApiPublicConvertRouteImport } from './routes/api/public/convert'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicImpressionRouteImport } from './routes/api/public/impression'
 import { Route as ApiPublicOpenapiDotjsonRouteImport } from './routes/api/public/openapi[.]json'
@@ -160,6 +163,11 @@ const AuthRoute = AuthRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CtDotjsRoute = CtDotjsRouteImport.update({
+  id: '/ct.js',
+  path: '/ct.js',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -471,6 +479,12 @@ const AuthenticatedAdvertiserApiRoute =
     path: '/advertiser/api',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdvertiserConversionsRoute =
+  AuthenticatedAdvertiserConversionsRouteImport.update({
+    id: '/advertiser/conversions',
+    path: '/advertiser/conversions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdvertiserCreativesRoute =
   AuthenticatedAdvertiserCreativesRouteImport.update({
     id: '/advertiser/creatives',
@@ -602,6 +616,11 @@ const ApiPublicAdReportRoute = ApiPublicAdReportRouteImport.update({
 const ApiPublicClickRoute = ApiPublicClickRouteImport.update({
   id: '/api/public/click',
   path: '/api/public/click',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicConvertRoute = ApiPublicConvertRouteImport.update({
+  id: '/api/public/convert',
+  path: '/api/public/convert',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
@@ -809,6 +828,7 @@ export interface FileRoutesByFullPath {
   '/advertisers': typeof AdvertisersRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
+  '/ct.js': typeof CtDotjsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
   '/pricing': typeof PricingRoute
@@ -863,6 +883,7 @@ export interface FileRoutesByFullPath {
   '/advertiser/advertisements': typeof AuthenticatedAdvertiserAdvertisementsRoute
   '/advertiser/analytics': typeof AuthenticatedAdvertiserAnalyticsRoute
   '/advertiser/api': typeof AuthenticatedAdvertiserApiRoute
+  '/advertiser/conversions': typeof AuthenticatedAdvertiserConversionsRoute
   '/advertiser/creatives': typeof AuthenticatedAdvertiserCreativesRoute
   '/advertiser/referrals': typeof AuthenticatedAdvertiserReferralsRoute
   '/advertiser/settings': typeof AuthenticatedAdvertiserSettingsRoute
@@ -885,6 +906,7 @@ export interface FileRoutesByFullPath {
   '/api/public/ad': typeof ApiPublicAdRoute
   '/api/public/ad-report': typeof ApiPublicAdReportRoute
   '/api/public/click': typeof ApiPublicClickRoute
+  '/api/public/convert': typeof ApiPublicConvertRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/impression': typeof ApiPublicImpressionRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
@@ -933,6 +955,7 @@ export interface FileRoutesByTo {
   '/advertisers': typeof AdvertisersRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
+  '/ct.js': typeof CtDotjsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
   '/pricing': typeof PricingRoute
@@ -985,6 +1008,7 @@ export interface FileRoutesByTo {
   '/advertiser/advertisements': typeof AuthenticatedAdvertiserAdvertisementsRoute
   '/advertiser/analytics': typeof AuthenticatedAdvertiserAnalyticsRoute
   '/advertiser/api': typeof AuthenticatedAdvertiserApiRoute
+  '/advertiser/conversions': typeof AuthenticatedAdvertiserConversionsRoute
   '/advertiser/creatives': typeof AuthenticatedAdvertiserCreativesRoute
   '/advertiser/referrals': typeof AuthenticatedAdvertiserReferralsRoute
   '/advertiser/settings': typeof AuthenticatedAdvertiserSettingsRoute
@@ -1007,6 +1031,7 @@ export interface FileRoutesByTo {
   '/api/public/ad': typeof ApiPublicAdRoute
   '/api/public/ad-report': typeof ApiPublicAdReportRoute
   '/api/public/click': typeof ApiPublicClickRoute
+  '/api/public/convert': typeof ApiPublicConvertRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/impression': typeof ApiPublicImpressionRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
@@ -1057,6 +1082,7 @@ export interface FileRoutesById {
   '/advertisers': typeof AdvertisersRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
+  '/ct.js': typeof CtDotjsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
   '/pricing': typeof PricingRoute
@@ -1111,6 +1137,7 @@ export interface FileRoutesById {
   '/_authenticated/advertiser/advertisements': typeof AuthenticatedAdvertiserAdvertisementsRoute
   '/_authenticated/advertiser/analytics': typeof AuthenticatedAdvertiserAnalyticsRoute
   '/_authenticated/advertiser/api': typeof AuthenticatedAdvertiserApiRoute
+  '/_authenticated/advertiser/conversions': typeof AuthenticatedAdvertiserConversionsRoute
   '/_authenticated/advertiser/creatives': typeof AuthenticatedAdvertiserCreativesRoute
   '/_authenticated/advertiser/referrals': typeof AuthenticatedAdvertiserReferralsRoute
   '/_authenticated/advertiser/settings': typeof AuthenticatedAdvertiserSettingsRoute
@@ -1133,6 +1160,7 @@ export interface FileRoutesById {
   '/api/public/ad': typeof ApiPublicAdRoute
   '/api/public/ad-report': typeof ApiPublicAdReportRoute
   '/api/public/click': typeof ApiPublicClickRoute
+  '/api/public/convert': typeof ApiPublicConvertRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/impression': typeof ApiPublicImpressionRoute
   '/api/public/openapi.json': typeof ApiPublicOpenapiDotjsonRoute
@@ -1183,6 +1211,7 @@ export interface FileRouteTypes {
     | '/advertisers'
     | '/auth'
     | '/contact'
+    | '/ct.js'
     | '/forgot-password'
     | '/help'
     | '/pricing'
@@ -1237,6 +1266,7 @@ export interface FileRouteTypes {
     | '/advertiser/advertisements'
     | '/advertiser/analytics'
     | '/advertiser/api'
+    | '/advertiser/conversions'
     | '/advertiser/creatives'
     | '/advertiser/referrals'
     | '/advertiser/settings'
@@ -1259,6 +1289,7 @@ export interface FileRouteTypes {
     | '/api/public/ad'
     | '/api/public/ad-report'
     | '/api/public/click'
+    | '/api/public/convert'
     | '/api/public/health'
     | '/api/public/impression'
     | '/api/public/openapi.json'
@@ -1307,6 +1338,7 @@ export interface FileRouteTypes {
     | '/advertisers'
     | '/auth'
     | '/contact'
+    | '/ct.js'
     | '/forgot-password'
     | '/help'
     | '/pricing'
@@ -1359,6 +1391,7 @@ export interface FileRouteTypes {
     | '/advertiser/advertisements'
     | '/advertiser/analytics'
     | '/advertiser/api'
+    | '/advertiser/conversions'
     | '/advertiser/creatives'
     | '/advertiser/referrals'
     | '/advertiser/settings'
@@ -1381,6 +1414,7 @@ export interface FileRouteTypes {
     | '/api/public/ad'
     | '/api/public/ad-report'
     | '/api/public/click'
+    | '/api/public/convert'
     | '/api/public/health'
     | '/api/public/impression'
     | '/api/public/openapi.json'
@@ -1430,6 +1464,7 @@ export interface FileRouteTypes {
     | '/advertisers'
     | '/auth'
     | '/contact'
+    | '/ct.js'
     | '/forgot-password'
     | '/help'
     | '/pricing'
@@ -1484,6 +1519,7 @@ export interface FileRouteTypes {
     | '/_authenticated/advertiser/advertisements'
     | '/_authenticated/advertiser/analytics'
     | '/_authenticated/advertiser/api'
+    | '/_authenticated/advertiser/conversions'
     | '/_authenticated/advertiser/creatives'
     | '/_authenticated/advertiser/referrals'
     | '/_authenticated/advertiser/settings'
@@ -1506,6 +1542,7 @@ export interface FileRouteTypes {
     | '/api/public/ad'
     | '/api/public/ad-report'
     | '/api/public/click'
+    | '/api/public/convert'
     | '/api/public/health'
     | '/api/public/impression'
     | '/api/public/openapi.json'
@@ -1556,6 +1593,7 @@ export interface RootRouteChildren {
   AdvertisersRoute: typeof AdvertisersRoute
   AuthRoute: typeof AuthRoute
   ContactRoute: typeof ContactRoute
+  CtDotjsRoute: typeof CtDotjsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HelpRoute: typeof HelpRoute
   PricingRoute: typeof PricingRoute
@@ -1581,6 +1619,7 @@ export interface RootRouteChildren {
   ApiPublicAdRoute: typeof ApiPublicAdRoute
   ApiPublicAdReportRoute: typeof ApiPublicAdReportRoute
   ApiPublicClickRoute: typeof ApiPublicClickRoute
+  ApiPublicConvertRoute: typeof ApiPublicConvertRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicImpressionRoute: typeof ApiPublicImpressionRoute
   ApiPublicOpenapiDotjsonRoute: typeof ApiPublicOpenapiDotjsonRoute
@@ -1652,6 +1691,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ct.js': {
+      id: '/ct.js'
+      path: '/ct.js'
+      fullPath: '/ct.js'
+      preLoaderRoute: typeof CtDotjsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -2046,6 +2092,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdvertiserApiRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/advertiser/conversions': {
+      id: '/_authenticated/advertiser/conversions'
+      path: '/advertiser/conversions'
+      fullPath: '/advertiser/conversions'
+      preLoaderRoute: typeof AuthenticatedAdvertiserConversionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/advertiser/creatives': {
       id: '/_authenticated/advertiser/creatives'
       path: '/advertiser/creatives'
@@ -2205,6 +2258,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/click'
       fullPath: '/api/public/click'
       preLoaderRoute: typeof ApiPublicClickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/convert': {
+      id: '/api/public/convert'
+      path: '/api/public/convert'
+      fullPath: '/api/public/convert'
+      preLoaderRoute: typeof ApiPublicConvertRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/health': {
@@ -2624,6 +2684,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdvertiserAdvertisementsRoute: typeof AuthenticatedAdvertiserAdvertisementsRoute
   AuthenticatedAdvertiserAnalyticsRoute: typeof AuthenticatedAdvertiserAnalyticsRoute
   AuthenticatedAdvertiserApiRoute: typeof AuthenticatedAdvertiserApiRoute
+  AuthenticatedAdvertiserConversionsRoute: typeof AuthenticatedAdvertiserConversionsRoute
   AuthenticatedAdvertiserCreativesRoute: typeof AuthenticatedAdvertiserCreativesRoute
   AuthenticatedAdvertiserReferralsRoute: typeof AuthenticatedAdvertiserReferralsRoute
   AuthenticatedAdvertiserSettingsRoute: typeof AuthenticatedAdvertiserSettingsRoute
@@ -2644,6 +2705,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedAdvertiserAdvertisementsRoute,
   AuthenticatedAdvertiserAnalyticsRoute: AuthenticatedAdvertiserAnalyticsRoute,
   AuthenticatedAdvertiserApiRoute: AuthenticatedAdvertiserApiRoute,
+  AuthenticatedAdvertiserConversionsRoute:
+    AuthenticatedAdvertiserConversionsRoute,
   AuthenticatedAdvertiserCreativesRoute: AuthenticatedAdvertiserCreativesRoute,
   AuthenticatedAdvertiserReferralsRoute: AuthenticatedAdvertiserReferralsRoute,
   AuthenticatedAdvertiserSettingsRoute: AuthenticatedAdvertiserSettingsRoute,
@@ -2706,6 +2769,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdvertisersRoute: AdvertisersRoute,
   AuthRoute: AuthRoute,
   ContactRoute: ContactRoute,
+  CtDotjsRoute: CtDotjsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HelpRoute: HelpRoute,
   PricingRoute: PricingRoute,
@@ -2734,6 +2798,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAdRoute: ApiPublicAdRoute,
   ApiPublicAdReportRoute: ApiPublicAdReportRoute,
   ApiPublicClickRoute: ApiPublicClickRoute,
+  ApiPublicConvertRoute: ApiPublicConvertRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicImpressionRoute: ApiPublicImpressionRoute,
   ApiPublicOpenapiDotjsonRoute: ApiPublicOpenapiDotjsonRoute,
